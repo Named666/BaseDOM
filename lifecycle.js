@@ -53,17 +53,14 @@ function processNodesRecursively(element, hookName, passElement = true, children
     const processNode = node => {
         if (childrenFirst && node.children) Array.from(node.children).forEach(processNode);
         if (typeof node[hookName] === 'function') {
-            // Only call onMount if not already mounted
-            if (hookName === '__onMount' && node.__mounted) {
-                console.log(`[lifecycle] Skipping ${hookName} - already mounted`);
-                return;
-            }
-            try {
-                console.log(`[lifecycle] Calling ${hookName} on node`);
-                passElement ? node[hookName](node) : node[hookName]();
-                if (hookName === '__onMount') node.__mounted = true;
-            } catch (e) {
-                console.error(`[lifecycle] Error in ${hookName}:`, e);
+            // Skip only the duplicate hook, never the descendants.
+            if (!(hookName === '__onMount' && node.__mounted)) {
+                try {
+                    passElement ? node[hookName](node) : node[hookName]();
+                    if (hookName === '__onMount') node.__mounted = true;
+                } catch (e) {
+                    console.error(`[lifecycle] Error in ${hookName}:`, e);
+                }
             }
         }
         if (!childrenFirst && node.children) Array.from(node.children).forEach(processNode);
@@ -95,15 +92,14 @@ export function callOnUnmountRecursive(node) {
     // Use the generic walker to perform an unmount traversal.
     // Children-first traversal ensures children unmount before their parent.
     processNodesRecursively(node, '__onUnmount', true, true);
-    // Clear the __mounted flag to allow re-mounting
-    if (node.nodeType === Node.ELEMENT_NODE) {
-        node.__mounted = false;
-        if (node.children) Array.from(node.children).forEach(child => {
-            if (child.nodeType === Node.ELEMENT_NODE) {
-                child.__mounted = false;
-            }
-        });
-    }
+    // Reset mounted state through the full subtree so nested child routes
+    // receive their lifecycle hooks when they are mounted again.
+    const resetMountedFlags = current => {
+        if (current?.nodeType !== Node.ELEMENT_NODE) return;
+        current.__mounted = false;
+        Array.from(current.children || []).forEach(resetMountedFlags);
+    };
+    resetMountedFlags(node);
 }
 
 /**

@@ -1,5 +1,5 @@
 // directives.js
-import { computed } from './state.js';
+import { computed, signal, untracked } from './state.js';
 import { evaluateExpression, _reactive } from './expression.js';
 import { registerDirective, parseComponent } from './parser.js';
 import { navigate, attachLinkInterception } from './navigation.js';
@@ -109,20 +109,21 @@ export const xIfDirective = {
             sibling = sibling.nextSibling;
         }
 
+        const condition = computed(() => !!_reactive(evaluateExpression(ifDirective, context)));
         return computed(() => {
             try {
-                const shouldShow = evaluateExpression(ifDirective, context);
+                const shouldShow = condition();
                 
                 if (shouldShow) {
                     // Clone the node fresh on each mount to ensure clean lifecycle hooks
                     const ifNodeClone = node.cloneNode(true);
                     ifNodeClone.removeAttribute('x-if');
-                    return parseNode(ifNodeClone, context);
+                    return untracked(() => parseNode(ifNodeClone, context));
                 } else if (elseNode) {
                     // Clone the node fresh on each mount to ensure clean lifecycle hooks
                     const elseNodeClone = elseNode.cloneNode(true);
                     elseNodeClone.removeAttribute('x-else');
-                    return parseNode(elseNodeClone, context);
+                    return untracked(() => parseNode(elseNodeClone, context));
                 }
                 return null;
             } catch (error) {
@@ -143,19 +144,6 @@ export const xElseDirective = {
             return null;
         }
 
-        // Check for a preceding x-if sibling (skipping text nodes).
-        // If found, this x-else is paired and handled by xIfDirective — stay silent.
-        let sibling = node.previousSibling;
-        while (sibling) {
-            if (sibling.nodeType === Node.ELEMENT_NODE) {
-                if (sibling.hasAttribute && sibling.hasAttribute('x-if')) {
-                    return () => null; // Paired x-else: handled by x-if
-                }
-                break; // Non-x-if element found first: truly standalone
-            }
-            sibling = sibling.previousSibling;
-        }
-
         // If we reach this point, it means x-else wasn't paired with x-if
         console.warn('Found standalone x-else directive without corresponding x-if:', node);
         return null; // Don't render standalone x-else
@@ -164,67 +152,41 @@ export const xElseDirective = {
 
 export const xForDirective = {
     controlFlow: true,
-    handle: (parsingContext) => {
-        const { node, context, parseNode } = parsingContext;
-        
-        // Check if this directive applies to this node
-        if (!node.hasAttribute || !node.hasAttribute('x-for')) {
-            return null;
-        }
-        
-        const forDirective = node.getAttribute('x-for');
-
-        // Parse the for expression - support "item in items" and "item, index in items"
-        const forMatch = forDirective.match(/^(\w+)(?:\s*,\s*(\w+))?\s+in\s+(.+)$/);
-        if (!forMatch) {
-            console.warn(`Invalid x-for expression: ${forDirective}`);
-            return () => [];
-        }
-        
-        const [, itemName, indexName, listExpr] = forMatch;
-        const nodeClone = node.cloneNode(true);
-        nodeClone.removeAttribute('x-for');
-        
-        // Return a function that reactively returns the list of components
+    handle: ({ node, context, parseNode }) => {
+        if (!node.hasAttribute?.('x-for')) return null;
+        const match = node.getAttribute('x-for').match(/^(\w+)(?:\s*,\s*(\w+))?\s+in\s+(.+)$/);
+        if (!match) throw new Error('Invalid x-for expression');
+        const [, itemName, indexName, expression] = match;
+        const keyExpression = node.getAttribute('x-for:key');
+        const template = node.cloneNode(true);
+        template.removeAttribute('x-for');
+        template.removeAttribute('x-for:key');
+        let records = new Map();
         return computed(() => {
-            try {
-                const items = evaluateExpression(listExpr.trim(), context);
-                let itemsArray = _reactive(items);
-                
-                if (!Array.isArray(itemsArray)) {
-                    return [];
-                }
-
-                return itemsArray.map((item, index) => {
-                    // For each item, create a new context that includes the loop variables
-                    // The loop variable is exposed as a signal-like getter so that
-                    // _reactive() unwraps it during expression evaluation.
-                    const itemGetter = () => item;
-                    try {
-                        itemGetter.__isSignal = true;
-                        itemGetter._isSignal = true;
-                    } catch (e) {}
-                    const loopContext = {
-                        ...context,
-                        [itemName]: itemGetter,
-                    };
-                
-                // Add index if specified
-                if (indexName) {
-                    loopContext[indexName] = (() => { const g = () => index; g.__isSignal = true; g._isSignal = true; return g; })();
-                } else {
-                    // Default index name
-                    const idxGetter = () => index;
-                    try { idxGetter.__isSignal = true; idxGetter._isSignal = true; } catch (e) {}
-                    loopContext[`${itemName}Index`] = idxGetter;
-                }
-                
-                return parseNode(nodeClone.cloneNode(true), loopContext);
+            const items = _reactive(evaluateExpression(expression, context));
+            const next = new Map();
+            const nodes = (Array.isArray(items) ? items : []).map((item, index) => {
+                const keyContext = { ...context, [itemName]: item, [indexName || itemName + 'Index']: index };
+                const key = keyExpression ? evaluateExpression(keyExpression, keyContext) : index;
+                if (next.has(key)) throw new Error('Duplicate x-for key: ' + key);
+                let record = records.get(key);
+                untracked(() => {
+                    if (record) {
+                        record.setItem(() => item);
+                        record.setIndex(index);
+                    } else {
+                        const [getItem, setItem] = signal(item);
+                        const [getIndex, setIndex] = signal(index);
+                        record = { setItem, setIndex, node: parseNode(template.cloneNode(true), {
+                            ...context, [itemName]: getItem, [indexName || itemName + 'Index']: getIndex,
+                        }) };
+                    }
+                });
+                next.set(key, record);
+                return record.node;
             });
-            } catch (error) {
-                if (window.devWarn) devWarn(`[directives.js/xForDirective] Error evaluating x-for expression '${listExpr}':`, error);
-                return [];
-            }
+            records = next;
+            return nodes;
         });
     }
 };
@@ -275,20 +237,13 @@ export const xOnDirective = {
 
 export const xBindDirective = {
     controlFlow: false,
-    handle: (parsingContext, props) => {
-        const { node, context } = parsingContext;
-        
-        // Check if this node has any x-bind: attributes
-        if (!node.attributes) return;
-        
-        for (const attr of node.attributes) {
-            if (attr.name.startsWith('x-bind:')) {
-                const propName = attr.name.substring(7);
-                const expr = attr.value;
-                props[propName] = computed(() => {
-                    return evaluateExpression(expr, context);
-                });
-            }
+    handle: ({ node, context }, props) => {
+        for (const attr of Array.from(node.attributes || [])) {
+            if (!attr.name.startsWith(':') && !attr.name.startsWith('x-bind:')) continue;
+            const name = attr.name.startsWith(':') ? attr.name.slice(1) : attr.name.slice(7);
+            // Keep callbacks as references; other props are reactive accessors.
+            if (name.startsWith('on')) props[name] = evaluateExpression(attr.value, context);
+            else props[name] = () => _reactive(evaluateExpression(attr.value, context));
         }
     }
 };
@@ -713,6 +668,7 @@ export const defaultDirective = {
                 !attr.name.startsWith('x-on:') &&
                 !attr.name.startsWith('@') &&
                 !attr.name.startsWith('x-bind:') &&
+                !attr.name.startsWith(':') &&
                 attr.name !== 'x-show' &&
                 attr.name !== 'x-model' &&
                 attr.name !== 'x-get' &&

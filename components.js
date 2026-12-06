@@ -1,5 +1,5 @@
 // components.js
-import { effect } from './state.js';
+import { effect, untracked } from './state.js';
 import {
   attachLifecycleHooks,
   callOnMountRecursive,
@@ -161,78 +161,48 @@ export function handleScopedStyles(styles, element) {
  * @param {Array} effectsToCleanup - Array to collect cleanup functions.
  */
 function appendChildToElement(element, child, effectsToCleanup) {
-  if (typeof child === 'function') {
-    const marker = document.createTextNode('');
-    element.appendChild(marker);
-    let currentChildNodes = [];
-    let mountedNodes = new WeakSet();
-    effectsToCleanup.push(effect(() => {
-      const reactiveValue = child();
-      // Flatten arrays of children (e.g. produced by x-for / lists of elements)
-      const results = [];
-      const collect = (val) => {
-        if (Array.isArray(val)) {
-          val.forEach(collect);
-        } else if (typeof val === 'string' || typeof val === 'number') {
-          results.push(document.createTextNode(String(val)));
-        } else if (val instanceof HTMLElement) {
-          results.push(val);
-        } else if (val instanceof DocumentFragment) {
-          results.push(...Array.from(val.childNodes));
-        } else if (val === null || typeof val === 'undefined') {
-          // nothing
-        } else if (typeof val === 'object' && val.__html) {
-          const tempDiv = document.createElement('div');
-          tempDiv.innerHTML = val.__html;
-          results.push(...Array.from(tempDiv.childNodes));
-        } else {
-          results.push(document.createTextNode(String(val)));
-        }
-      };
-      collect(reactiveValue);
-      let newNodes = results;
-      // Remove old nodes - call unmount BEFORE inserting new ones
-      if (currentChildNodes.length > 0) {
-        console.log('[appendChildToElement] Unmounting', currentChildNodes.length, 'old nodes');
-      }
-      currentChildNodes.forEach(node => {
-        if (node.nodeType === Node.ELEMENT_NODE) callOnUnmountRecursive(node);
-        if (node.parentNode === element) element.removeChild(node);
-      });
-      currentChildNodes = [];
-      // Insert new nodes - call mount AFTER removing old ones
-      if (newNodes.length > 0) {
-        console.log('[appendChildToElement] Mounting', newNodes.length, 'new nodes');
-      }
-      newNodes.forEach(newNode => {
-        element.insertBefore(newNode, marker);
-        currentChildNodes.push(newNode);
-        if (newNode.nodeType === Node.ELEMENT_NODE && !mountedNodes.has(newNode)) {
-          callOnMountRecursive(newNode);
-          mountedNodes.add(newNode);
-        }
-      });
-    }));
-  } else if (child instanceof HTMLElement) {
-    element.appendChild(child);
-  } else if (child instanceof DocumentFragment) {
-    element.appendChild(child.cloneNode(true));
-  } else if (typeof child === 'object' && child !== null && child.__html) {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = child.__html;
-    Array.from(tempDiv.childNodes).forEach(node => {
-      element.appendChild(node);
-      if (node.nodeType === Node.ELEMENT_NODE && (child.__onMount || child.__onUnmount || child.__onUpdate)) {
-        attachLifecycleHooks(node, {
-          onMount: child.__onMount,
-          onUnmount: child.__onUnmount,
-          onUpdate: child.__onUpdate
-        });
-      }
-    });
-  } else {
-    element.appendChild(document.createTextNode(String(child)));
+  const toNodes = value => {
+    if (typeof value === 'function') return toNodes(value());
+    if (Array.isArray(value)) return value.flatMap(toNodes);
+    if (value instanceof DocumentFragment) return Array.from(value.childNodes);
+    if (value instanceof Node) return [value];
+    if (value == null || value === false) return [];
+    if (typeof value === 'object' && value.__html != null) {
+      const template = document.createElement('template');
+      template.innerHTML = value.__html;
+      return Array.from(template.content.childNodes);
+    }
+    return [document.createTextNode(String(value))];
+  };
+  if (typeof child !== 'function') {
+    for (const node of toNodes(child)) element.appendChild(node);
+    return;
   }
+  const marker = document.createTextNode('');
+  element.appendChild(marker);
+  let currentNodes = [];
+  effectsToCleanup.push(effect(() => {
+    const nextNodes = toNodes(child());
+    untracked(() => {
+      const retained = new Set(nextNodes);
+      for (const node of currentNodes) {
+        if (!retained.has(node)) {
+          if (node.nodeType === Node.ELEMENT_NODE) callOnUnmountRecursive(node);
+          if (node.parentNode === element) element.removeChild(node);
+        }
+      }
+      let anchor = marker;
+      for (let index = nextNodes.length - 1; index >= 0; index--) {
+        const node = nextNodes[index];
+        if (node.parentNode !== element || node.nextSibling !== anchor) element.insertBefore(node, anchor);
+        anchor = node;
+      }
+      currentNodes = nextNodes;
+      if (element.isConnected) nextNodes.forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE) callOnMountRecursive(node);
+      });
+    });
+  }));
 }
 
 /**
@@ -326,13 +296,17 @@ export function renderComponent(component, container) {
     // Make the renderer reactive: re-run the component function when its
     // reactive dependencies change and update the container accordingly.
     effect(() => {
-      replaceContent(container, null);
+      untracked(() => replaceContent(container, null));
       const el = component();
-      if (el instanceof HTMLElement || el instanceof DocumentFragment) {
-        safeAppendElement(container, el);
-      } else {
-        container.textContent = String(el);
-      }
+      // Mount hooks may read application signals. Only component() should
+      // subscribe the container renderer to changes.
+      untracked(() => {
+        if (el instanceof HTMLElement || el instanceof DocumentFragment) {
+          safeAppendElement(container, el);
+        } else {
+          container.textContent = String(el);
+        }
+      });
     });
   } else {
     const el = component;

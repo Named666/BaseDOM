@@ -14,8 +14,10 @@ import './directives.js';
 export function startApp(rootSelector = '#app') {
     async function doStart() {
         startRouter();
-        initialize(rootSelector);
+        // Compose the initial route before attaching the root render effect.
+        initialize(rootSelector, { deferRender: true });
         await renderRoute(location.pathname + location.search);
+        initialize(rootSelector);
         try {
             const nav = await import('./navigation.js');
             if (nav && typeof nav.setCurrentRoute === 'function') {

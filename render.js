@@ -156,8 +156,17 @@ function setupRootElement(selector) {
   return el;
 }
 
-export function initialize(selector = '#app') {
-  return setupRootElement(selector);
+export function initialize(selector = '#app', { deferRender = false } = {}) {
+  const el = document.querySelector(selector);
+  if (!el) {
+    devWarn(`Root element not found for selector: ${selector}`);
+    return null;
+  }
+  rootElement = el;
+  rootElementSelector = selector;
+  devWarn(`Setting up root element at selector: ${selector}`, el);
+  if (!deferRender) renderComponent(currentView, rootElement);
+  return el;
 }
 
 export function setRootElement(selector) {

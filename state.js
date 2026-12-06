@@ -146,7 +146,7 @@ export function computed(fn) {
         if (!hasValue || !Object.is(value, newValue)) {
             value = newValue;
             hasValue = true;
-            setValue(newValue);
+            setValue(() => newValue);
         }
     });
     
@@ -166,4 +166,10 @@ export function computed(fn) {
     } catch (e) {}
 
     return getter;
+}
+
+export function untracked(fn) {
+    const previous = currentEffect;
+    currentEffect = null;
+    try { return fn(); } finally { currentEffect = previous; }
 }

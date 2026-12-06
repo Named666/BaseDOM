@@ -225,16 +225,23 @@ function parseNodeAttributes(node, context) {
     let val = attr.value;
     if (attr.name.startsWith(':')) {
       const propName = attr.name.slice(1);
-      // Evaluate the bound expression in the component context (Vue-like).
-      // Supports both ":prop="expr"" and ":prop="{{expr}}"" forms.
-      const rawExpr = val.trim().replace(/^\{\{|\}\}$/g, '').trim();
-      val = _reactive(evaluateExpression(rawExpr, context));
-      attrs[propName] = val;
+      if (propName === 'class') continue;
+      if (/^\{\{.*\}\}$/.test(val.trim())) {
+        val = (() => _reactive(evaluateExpression(val.trim().slice(2, -2), context)));
+      }
+      attrs[propName] = normalizeAttrValue(val);
     } else {
       attrs[attr.name] = normalizeAttrValue(val);
     }
   }
   return attrs;
+}
+
+function mergeClassNames(staticClass, boundClass) {
+    return () => [staticClass, boundClass]
+        .map(value => typeof value === 'function' ? value() : value)
+        .filter(value => typeof value === 'string' && value.trim())
+        .join(' ');
 }
 
 /**
@@ -258,10 +265,14 @@ export function parseNode(node, context, componentStyles = null) {
             componentStyles
         };
         const directiveResult = processDirectives(node, context, parsingContext);
+        if (typeof directiveResult === 'function') return directiveResult;
         if (directiveResult && typeof directiveResult === 'object') {
             Object.assign(attrs, directiveResult.attrs || {});
+            if (directiveResult.class !== undefined && attrs.class !== undefined) {
+                attrs.class = mergeClassNames(attrs.class, directiveResult.class);
+            }
             for (const k of Object.keys(directiveResult)) {
-                if (k !== 'attrs') attrs[k] = directiveResult[k];
+                if (k !== 'attrs' && !(k === 'class' && attrs.class !== undefined)) attrs[k] = directiveResult[k];
             }
         }
         const children = Array.from(node.childNodes).map(child => parseNode(child, attrs)).filter(child => child !== null && child !== undefined);
@@ -281,6 +292,10 @@ export function parseNode(node, context, componentStyles = null) {
         return directiveResult;
     }
     const props = directiveResult || { attrs: {} };
+    if (props.class !== undefined && props.attrs.class !== undefined) {
+        props.attrs.class = mergeClassNames(props.attrs.class, props.class);
+        delete props.class;
+    }
     if (componentStyles) props.styles = componentStyles;
     const children = Array.from(node.childNodes).map(child => parseNode(child, context)).filter(Boolean);
     return Element(node.tagName.toLowerCase())({ ...props, children });
