@@ -140,7 +140,11 @@ export function splitModulePrelude(code) {
       index = start;
       break;
     }
-    const end = scanStatement(source, start);
+    const remaining = source.slice(start);
+    const sideEffect = remaining.match(/^import\s+(['"])(?:\\.|[^\\])*?\1[ \t]*;?/);
+    const fromImport = remaining.match(/^import\b[\s\S]*?\bfrom\s*(['"])(?:\\.|[^\\])*?\1[ \t]*;?/);
+    const match = sideEffect || fromImport;
+    const end = match ? start + match[0].length : scanStatement(source, start);
     imports.push(source.slice(start, end).trim());
     index = end;
   }
@@ -187,9 +191,18 @@ function stripForScan(code) {
 export function extractSetupBindings(code) {
   const names = [];
   const source = stripForScan(code);
-  const decl = /^(?:const|let|var)\s+([^=;\n]+)/gm;
+  const isTopLevel = (index) => {
+    let depth = 0;
+    for (let i = 0; i < index; i += 1) {
+      if (source[i] === '{') depth += 1;
+      else if (source[i] === '}') depth -= 1;
+    }
+    return depth === 0;
+  };
+  const decl = /^[ \t]*(?:const|let|var)\s+([^=;\n]+)/gm;
   let match;
   while ((match = decl.exec(source))) {
+    if (!isTopLevel(match.index)) continue;
     const lhs = match[1].trim().replace(/,$/, '');
     if (lhs.startsWith('[')) {
       lhs.slice(1, -1).split(',').forEach((part) => {
@@ -210,8 +223,10 @@ export function extractSetupBindings(code) {
       });
     }
   }
-  const fn = /^(?:async\s+function|function|class)\s+([A-Za-z_$][\w$]*)/gm;
-  while ((match = fn.exec(source))) names.push(match[1]);
+  const fn = /^[ \t]*(?:async\s+function|function|class)\s+([A-Za-z_$][\w$]*)/gm;
+  while ((match = fn.exec(source))) {
+    if (isTopLevel(match.index)) names.push(match[1]);
+  }
   return names;
 }
 

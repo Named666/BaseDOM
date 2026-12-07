@@ -156,6 +156,7 @@ function parseNodeAttributes(node, context) {
     let val = attr.value;
     if (attr.name.startsWith(':')) {
       const propName = attr.name.slice(1);
+      if (propName === 'class') continue;
       // Evaluate the bound expression in the component context (Vue-like).
       // Supports both ":prop="expr"" and ":prop="{{expr}}"" forms.
       const rawExpr = val.trim().replace(/^\{\{|\}\}$/g, '').trim();
@@ -167,6 +168,27 @@ function parseNodeAttributes(node, context) {
     }
   }
   return attrs;
+}
+
+function classValueToString(value) {
+    const resolved = typeof value === 'function' ? value() : value;
+    if (Array.isArray(resolved)) {
+        return resolved.map(classValueToString).filter(Boolean).join(' ');
+    }
+    if (resolved && typeof resolved === 'object') {
+        return Object.entries(resolved)
+            .filter(([, enabled]) => (typeof enabled === 'function' ? enabled() : enabled))
+            .map(([name]) => name)
+            .join(' ');
+    }
+    return typeof resolved === 'string' ? resolved : '';
+}
+
+function mergeClassNames(staticClass, boundClass) {
+    return computed(() => [staticClass, boundClass]
+        .map(classValueToString)
+        .filter(value => value.trim())
+        .join(' '));
 }
 
 /**
@@ -192,8 +214,11 @@ export function parseNode(node, context, componentStyles = null) {
         if (typeof directiveResult === 'function' || directiveResult instanceof Node) return directiveResult;
         if (directiveResult && typeof directiveResult === 'object') {
             Object.assign(attrs, directiveResult.attrs || {});
+            if (directiveResult.class !== undefined && attrs.class !== undefined) {
+                attrs.class = mergeClassNames(attrs.class, directiveResult.class);
+            }
             for (const k of Object.keys(directiveResult)) {
-                if (k !== 'attrs') attrs[k] = directiveResult[k];
+                if (k !== 'attrs' && !(k === 'class' && attrs.class !== undefined)) attrs[k] = directiveResult[k];
             }
         }
         // Slot markup keeps the parent scope. attrs is props, not that scope.
@@ -226,6 +251,10 @@ export function parseNode(node, context, componentStyles = null) {
         return directiveResult;
     }
     const props = directiveResult || { attrs: {} };
+    if (props.class !== undefined && props.attrs.class !== undefined) {
+        props.attrs.class = mergeClassNames(props.attrs.class, props.class);
+        delete props.class;
+    }
     if (componentStyles) props.styles = componentStyles;
     const children = preprocessNodes(Array.from(node.childNodes)).map(child => parseNode(child, context)).filter(Boolean);
     return Element(node.tagName.toLowerCase())({ ...props, children });

@@ -59,6 +59,9 @@
     "./registry.js": "./registry.js",
     "./navigation.js": "./navigation.js",
     "./render.js": "./render.js",
+    "./hmr-runtime.js": "./hmr-runtime.js",
+    "./directives-parity.js": "./directives-parity.js",
+    "./fetch-directives.js": "./fetch-directives.js",
     "./fetch": "./fetch-directives.js",
     "./fetch.js": "./fetch.js",
     "./vite": "./vite/plugin.js"

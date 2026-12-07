@@ -84,6 +84,48 @@ describe('templates update the real DOM', () => {
     el.remove();
   });
 
+  it('keeps an x-if branch mounted while its condition remains truthy', () => {
+    const [selected, setSelected] = signal({ name: 'first' });
+    const View = defineSfc({
+      template: '<section><div class="details" x-if="selected()"><span>{{ selected().name }}</span><div class="preview"><img><video></video></div></div></section>',
+      setup: () => ({ selected })
+    });
+    const el = place(View());
+    const details = el.querySelector('.details');
+    const image = el.querySelector('img');
+    const video = el.querySelector('video');
+
+    setSelected({ name: 'second' });
+    assert.equal(el.querySelector('.details'), details);
+    assert.equal(el.querySelector('img'), image);
+    assert.equal(el.querySelector('video'), video);
+    assert.equal(details.textContent, 'second');
+
+    setSelected(null);
+    assert.equal(el.querySelector('.details'), null);
+    setSelected({ name: 'third' });
+    const nextDetails = el.querySelector('.details');
+    assert.notEqual(nextDetails, details);
+    assert.equal(nextDetails.textContent, 'third');
+
+    callOnUnmountRecursive(el);
+    el.remove();
+  });
+
+  it('merges static and reactive class bindings', () => {
+    const [enabled, setEnabled] = signal(true);
+    const View = defineSfc({
+      template: '<div class="base" :class="{ active: enabled() }">content</div>',
+      setup: () => ({ enabled })
+    });
+    const el = place(View());
+    assert.equal(el.className, 'base active');
+    setEnabled(false);
+    assert.equal(el.className, 'base');
+    callOnUnmountRecursive(el);
+    el.remove();
+  });
+
   it('gives each instance its own state and disposes bindings on unmount', () => {
     const View = defineSfc({
       template: '<button @click="inc">{{ count }}</button>',

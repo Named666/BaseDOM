@@ -20,7 +20,7 @@ p { font-weight: 600; }
 </style>
 ```
 
-`setup` runs once per instance. Names it declares are visible to the template. Return values are not required when the Vite plugin compiles the file: the plugin returns those bindings for you. A hand-written setup module should `return` the bindings. `const props = defineProps()` is a normal binding. The compiler names its own setup argument `__props` when your script already declares `props`.
+`setup` runs once per instance. Names it declares are visible to the template. Both the no-build runtime loader and the optional Vite compiler return setup bindings for you. A hand-written setup module should `return` its bindings. `const props = defineProps()` is a normal binding. The compiler names its own setup argument `__props` when your script already declares `props`.
 
 Scoped CSS adds a class to the component root and prefixes other selectors as descendants of that class. Style the root with `&`. Slotted content is marked `data-basedom-slot` and is not matched.
 
@@ -54,7 +54,7 @@ Default slot content is the element's children. `x-slot="extra"` fills `<slot na
 
 ### No build
 
-Inline `<script>` in a fetched `.html` file is **not executed**. Point at a module next to the file:
+`parseComponent()` and `loadComponent()` run inline `<script setup>` from trusted application SFC source. Do not pass server-generated or user-supplied HTML to these APIs. For a strict CSP, put setup in a same-directory module instead:
 
 ```html
 <script setup src="./counter.setup.js"></script>
@@ -68,7 +68,7 @@ const Counter = await loadComponent(new URL('./components/Counter.html', import.
 mount(Counter, '#app');
 ```
 
-`loadComponent` is for application files you ship. `src` must be same-origin and inside the component's directory. `data:`, `blob:`, and `javascript:` URLs are rejected. Pass `{ allowOutsideDirectory: true }` only when you mean to.
+`loadComponent` is for application files you ship. Inline setup runs from a generated `data:` module, so a CSP must allow `data:` in `script-src`; alternatively, use `<script setup src>` or the optional Vite compiler. Script `src` must be same-origin and inside the component's directory. `data:`, `blob:`, and `javascript:` script URLs are rejected. Pass `{ allowOutsideDirectory: true }` only when you mean to.
 
 Run the checked-in example from the repository root:
 

@@ -1,21 +1,36 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { parseComponent } from '../parser.js';
 import { renderServerTemplate, resolveSfcScriptSrc, INLINE_SCRIPT_ERROR } from '../sfc.js';
 import { signal } from '../state.js';
 
 describe('SFC loading trust boundary', () => {
-  it('refuses to execute inline script from SFC text', async () => {
-    const parser = readFileSync(new URL('../parser.js', import.meta.url), 'utf8');
-    const loader = readFileSync(new URL('../sfc.js', import.meta.url), 'utf8');
-    assert.doesNotMatch(parser, /data:text\/javascript/);
-    assert.doesNotMatch(loader, /new Function/);
-    assert.doesNotMatch(loader, /data:text\/javascript/);
-    await assert.rejects(
-      () => parseComponent('<template><p>{{ name }}</p></template><script setup>const name = "nope"</script>'),
-      (error) => error.message === INLINE_SCRIPT_ERROR
-    );
+  it('runs trusted inline setup without exposing runtime helpers on window', async () => {
+    const Counter = await parseComponent(`
+      <template><button @click="increment">{{ count }}</button></template>
+      <script setup>
+        const [count, setCount] = signal(0);
+        function increment() { setCount(count() + 1); }
+      </script>
+    `);
+    const first = Counter();
+    const second = Counter();
+    assert.equal(first.textContent, '0');
+    first.querySelector('button').click();
+    assert.equal(first.textContent, '1');
+    assert.equal(second.textContent, '0');
+    assert.equal(window.signal, undefined);
+  });
+
+  it('resolves imports from inline setup relative to the SFC URL', async () => {
+    const Counter = await parseComponent(`
+      <template><p>{{ value }}</p></template>
+      <script setup>
+        import { signal } from './state.js'
+        const [value] = signal('loaded');
+      </script>
+    `, { baseUrl: new URL('../component.html', import.meta.url).href });
+    assert.equal(Counter().textContent, 'loaded');
   });
 
   it('resolves same-directory script modules and blocks remote script URLs', () => {
@@ -26,6 +41,13 @@ describe('SFC loading trust boundary', () => {
     assert.throws(() => resolveSfcScriptSrc('//evil.example/a.js', base));
     assert.throws(() => resolveSfcScriptSrc('https://evil.example/a.js', base));
     assert.throws(() => resolveSfcScriptSrc('../secret.js', base));
+  });
+
+  it('rejects inline scripts that are not setup blocks', async () => {
+    await assert.rejects(
+      () => parseComponent('<template><p>content</p></template><script>window.ran = true;</script>'),
+      (error) => error.message === INLINE_SCRIPT_ERROR
+    );
   });
 
   it('renders server HTML with the supplied context and does not keep script or handlers', () => {

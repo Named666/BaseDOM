@@ -64,24 +64,32 @@ export const xIfDirective = {
             sibling = sibling.nextSibling;
         }
 
+        let hasPreviousState = false;
+        let previousState = false;
+        let currentNode = null;
         return computed(() => {
             try {
-                const shouldShow = evaluateExpression(ifDirective, context);
-                
+                const shouldShow = Boolean(evaluateExpression(ifDirective, context));
+                if (hasPreviousState && shouldShow === previousState) return currentNode;
+
+                let nextNode = null;
                 if (shouldShow) {
-                    // Clone the node fresh on each mount to ensure clean lifecycle hooks
                     const ifNodeClone = node.cloneNode(true);
                     ifNodeClone.removeAttribute('x-if');
-                    const shown = parseNode(ifNodeClone, context);
-                    if (node.hasAttribute('x-transition')) optionalHooks.enter(shown, node.getAttribute('x-transition') || 'v');
-                    return shown;
+                    nextNode = untrack(() => {
+                        const shown = parseNode(ifNodeClone, context);
+                        if (node.hasAttribute('x-transition')) optionalHooks.enter(shown, node.getAttribute('x-transition') || 'v');
+                        return shown;
+                    });
                 } else if (elseNode) {
-                    // Clone the node fresh on each mount to ensure clean lifecycle hooks
                     const elseNodeClone = elseNode.cloneNode(true);
                     elseNodeClone.removeAttribute('x-else');
-                    return parseNode(elseNodeClone, context);
+                    nextNode = untrack(() => parseNode(elseNodeClone, context));
                 }
-                return null;
+                previousState = shouldShow;
+                currentNode = nextNode;
+                hasPreviousState = true;
+                return currentNode;
             } catch (error) {
                 warn(`[directives.js/xIfDirective] Error evaluating x-if expression '${ifDirective}':`, error);
                 return null;

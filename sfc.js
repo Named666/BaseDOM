@@ -1,18 +1,14 @@
 // sfc.js
 // Authoring and loading for .html single-file components.
 //
-// Trust boundary:
-// - Application SFCs are trusted source. Inline <script setup> is compiled by
-//   the Vite plugin into a normal module. It is never eval'd from fetched HTML.
-// - No-build SFCs may point <script setup src> at a same-directory module.
-//   The browser (or Node) loads that URL with import(). The HTML body is not executed.
-// - Server-generated markup must use renderServerTemplate(). Script tags are
-//   ignored. The template can only call functions you pass in `context`.
+// parseComponent/loadComponent accept trusted application SFC source and run
+// its inline setup. Server-generated markup must use renderServerTemplate(),
+// which ignores scripts and only calls functions passed in `context`.
 //
 // Rendering writes real DOM nodes. There is no virtual DOM.
 
 import { parseNode, parseTemplateSource } from './parser.js';
-import { extractSfcParts } from './sfc-compile.js';
+import { extractSfcParts, extractSetupBindings, splitModulePrelude } from './sfc-compile.js';
 import { runWithOwner, createOwner, disposeOwner, getCurrentOwner, isSignal, unwrapSignal } from './state.js';
 import { bindComponentOwner, attachLifecycleHooks, callOnMountRecursive } from './lifecycle.js';
 import { createComponent, handleScopedStyles } from './components.js';
@@ -21,10 +17,28 @@ import { reportDiagnostic } from './diagnostics.js';
 import './directives-core.js';
 
 export const INLINE_SCRIPT_ERROR =
-  '[BaseDOM BD1016] BaseDOM refused to execute inline <script> from SFC text. ' +
-  'Compile author SFCs with the Vite plugin (vite/plugin.js), or use ' +
-  '<script setup src="./component.js"></script> for a same-directory module. ' +
-  'Server-generated HTML must use renderServerTemplate(html, context), which does not run script.';
+  '[BaseDOM BD1016] Inline SFC code must use <script setup>. ' +
+  'Use renderServerTemplate(html, context) for server-generated HTML.';
+
+const INLINE_HELPERS = {
+  signal: ['./state.js', 'signal'],
+  computed: ['./state.js', 'computed'],
+  effect: ['./state.js', 'effect'],
+  watch: ['./state.js', 'watch'],
+  batch: ['./state.js', 'batch'],
+  untrack: ['./state.js', 'untrack'],
+  onCleanup: ['./state.js', 'onCleanup'],
+  defineProps: ['./sfc.js', 'defineProps'],
+  defineExpose: ['./sfc.js', 'defineExpose'],
+  emit: ['./sfc.js', 'emit'],
+  provide: ['./context.js', 'provide'],
+  inject: ['./context.js', 'inject'],
+  createResource: ['./resource.js', 'createResource'],
+  onMount: ['./lifecycle.js', 'onMount'],
+  onUnmount: ['./lifecycle.js', 'onUnmount'],
+  onUpdate: ['./lifecycle.js', 'onUpdate'],
+  onUpdated: ['./lifecycle.js', 'onUpdated']
+};
 
 const FRAMEWORK_PROP = /^(children|__slots|params|query|outlet|routeData|routeError|routeState|class|id|style|key|styles)$/;
 
@@ -144,6 +158,83 @@ const NATIVE_DOM_EVENTS = new Set([
 
 function blockedScriptUrl(src) {
   return /^(?:data|blob|javascript):/i.test(src) || src.startsWith('//');
+}
+
+function inlineImport(statement) {
+  const from = statement.match(/\bfrom\s*(['"])([^'"]+)\1\s*;?\s*$/);
+  const sideEffect = statement.match(/^import\s*(['"])([^'"]+)\1\s*;?\s*$/);
+  const source = from || sideEffect;
+  if (!source) throw new Error(`Unsupported inline setup import: ${statement}`);
+  const clause = from ? statement.slice('import'.length, from.index).trim() : '';
+  const bindings = [];
+  let rest = clause;
+  const defaultImport = rest.match(/^([A-Za-z_$][\w$]*)/);
+  if (defaultImport && !rest.startsWith('{') && !rest.startsWith('*')) {
+    bindings.push({ imported: 'default', local: defaultImport[1] });
+    rest = rest.slice(defaultImport[0].length).trim().replace(/^,\s*/, '');
+  }
+  const namespaceImport = rest.match(/^\*\s+as\s+([A-Za-z_$][\w$]*)$/);
+  if (namespaceImport) bindings.push({ imported: '*', local: namespaceImport[1] });
+  const namedImport = rest.match(/^\{([\s\S]*)\}$/);
+  if (namedImport) {
+    for (const part of namedImport[1].split(',')) {
+      const names = part.trim().split(/\s+as\s+/);
+      if (!names[0]) continue;
+      const imported = names[0].trim();
+      const local = (names[1] || names[0]).trim();
+      if (!/^[A-Za-z_$][\w$]*$/.test(imported) || !/^[A-Za-z_$][\w$]*$/.test(local)) {
+        throw new Error(`Unsupported inline setup import binding: ${part}`);
+      }
+      bindings.push({ imported, local });
+    }
+  }
+  return { specifier: source[2], bindings };
+}
+
+async function loadInlineSetup(parts, options) {
+  if (!parts.isSetup) throw new Error(INLINE_SCRIPT_ERROR);
+  const { imports, body } = splitModulePrelude(parts.inlineScript);
+  const importedNames = [];
+  const resolvedImports = [];
+  for (const statement of imports) {
+    const parsed = inlineImport(statement);
+    let specifier = parsed.specifier;
+    if (specifier.startsWith('.') || specifier.startsWith('/') || /^[A-Za-z][\w+.-]*:/.test(specifier)) {
+      const baseUrl = options.baseUrl || options.sourceUrl;
+      if (!baseUrl) throw new Error(`baseUrl is required to resolve inline setup import "${specifier}"`);
+      specifier = resolveSfcScriptSrc(specifier, baseUrl, { ...options, allowOutsideDirectory: true });
+    }
+    for (const binding of parsed.bindings) {
+      if (importedNames.includes(binding.local)) throw new Error(`Duplicate inline setup binding "${binding.local}"`);
+      importedNames.push(binding.local);
+    }
+    resolvedImports.push(statement.replace(parsed.specifier, specifier));
+  }
+
+  const declarations = extractSetupBindings(body);
+  for (const name of declarations) {
+    if (importedNames.includes(name)) throw new Error(`Duplicate inline setup binding "${name}"`);
+  }
+  const returned = [...importedNames, ...declarations];
+  const helperNames = Object.keys(INLINE_HELPERS).filter((name) => !returned.includes(name));
+  const propsParameter = returned.includes('props') || declarations.includes('props') ? '__props' : 'props';
+  const helperGroups = new Map();
+  for (const name of helperNames) {
+    const [path, imported] = INLINE_HELPERS[name];
+    const url = new URL(path, import.meta.url).href;
+    if (!helperGroups.has(url)) helperGroups.set(url, []);
+    helperGroups.get(url).push(`${imported} as __basedom_${name}`);
+  }
+  const helperImport = [...helperGroups]
+    .map(([url, bindings]) => `import { ${bindings.join(', ')} } from ${JSON.stringify(url)};`)
+    .join('\n');
+  const helpers = helperNames.length
+    ? `\n  const ${helperNames.map((name) => `${name} = __basedom_${name}`).join(', ')};`
+    : '';
+  const setup = `${helperImport}\n${resolvedImports.join('\n')}\nexport default function __setup(${propsParameter}) {${helpers}\n${body}\n  return { ${returned.join(', ')} };\n}`;
+  const moduleUrl = `data:text/javascript;charset=utf-8,${encodeURIComponent(setup)}`;
+  const imported = await import(/* @vite-ignore */ moduleUrl);
+  return imported.default;
 }
 
 /**
@@ -291,7 +382,7 @@ async function loadSetup(parts, options) {
   if (parts.scriptSrc && parts.hasInlineScript) {
     throw new Error('Use either <script setup src> or an inline <script setup>, not both.');
   }
-  if (parts.hasInlineScript) throw new Error(INLINE_SCRIPT_ERROR);
+  if (parts.hasInlineScript) return loadInlineSetup(parts, options);
   if (!parts.scriptSrc) return null;
   const baseUrl = options.baseUrl || options.sourceUrl;
   if (!baseUrl) throw new Error('baseUrl is required to resolve <script setup src>');

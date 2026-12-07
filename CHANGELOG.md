@@ -15,8 +15,9 @@
 
 ### Tooling
 
+- Export the HMR, fetch-directive, and parity-directive runtime subpaths imported by compiled SFCs.
 - Vite HMR for `.html` SFCs keeps `signal()` values when the declaration list is unchanged. Template-only and style-only edits do not rerun setup. Every mounted instance updates. A changed signal list remounts and logs `BD1020`. A script syntax error is `BD1021` on Vite's overlay; the next good save applies without a full reload. An imported module re-runs setup with the previous signal values. A `defineRoute` module re-registers its routes.
-- The app graph is parsed with Rollup's parser and a template scanner. It records imports, props, emits, slots, provide/inject, resources, and routes, including nested, lazy, and non-literal ones, with file:line:column. Dev serves `/__basedom/graph`. Builds write `basedom-graph.json`. `schema/basedom-graph.schema.json` checks the shape. Lint warnings use `BD1030`–`BD1035`.
+- The app graph is parsed with the installed Vite bundler's parser and a template scanner. It records imports, props, emits, slots, provide/inject, resources, and routes, including nested, lazy, and non-literal ones, with file:line:column. Dev serves `/__basedom/graph`. Builds write `basedom-graph.json`. `schema/basedom-graph.schema.json` checks the shape. Lint warnings use `BD1030`–`BD1035`.
 - HMR and the graph parser are not included in production bundles.
 - Template and runtime failures use `BD1xxx` codes with a file, expression, and fix hint when known.
 
@@ -68,7 +69,7 @@ First tested slice of the runtime. BaseDOM updates real DOM nodes. It does not a
 
 ### Breaking
 
-- `parseComponent` and `loadComponent` no longer execute inline `<script>` from HTML text. There is no `data:` URL import and no `eval` / `new Function` for that text. Use `<script setup src="./file.js">` or the Vite plugin. Server HTML goes through `renderServerTemplate`.
+- `parseComponent` and `loadComponent` run inline `<script setup>` from trusted application SFC source without requiring a build step. The Vite plugin remains optional. Do not pass untrusted or server-generated HTML to these APIs; server HTML goes through `renderServerTemplate`, which does not run scripts.
 - Template expressions are a small interpreter, not arbitrary JavaScript.
 - Same-origin link clicks are not intercepted unless the anchor has `x-link`.
 - Each SFC instance runs setup once. The old shared setup cache is gone.

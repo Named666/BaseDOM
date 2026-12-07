@@ -4,10 +4,36 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, it } from 'node:test';
-import { compileSfcToModule } from '../sfc-compile.js';
+import { compileSfcToModule, extractSetupBindings, splitModulePrelude } from '../sfc-compile.js';
 import { callOnMountRecursive } from '../lifecycle.js';
 
 describe('Vite SFC compile', () => {
+  it('splits imports without semicolons from the rest of the setup script', () => {
+    const result = splitModulePrelude(`import { signal } from './state.js'\nconst [count] = signal(0);`);
+    assert.deepEqual(result.imports, [`import { signal } from './state.js'`]);
+    assert.equal(result.body, '\nconst [count] = signal(0);');
+  });
+
+  it('returns only top-level bindings from indented setup scripts', () => {
+    const bindings = extractSetupBindings(`
+      const [menuOpen, setMenuOpen] = signal(false);
+      const toggleMenu = () => {
+        const opening = !menuOpen();
+        const trigger = document.activeElement;
+      };
+      function addRelay() {
+        const url = 'wss://relay.example';
+      }
+    `);
+    assert.deepEqual(bindings, ['menuOpen', 'setMenuOpen', 'toggleMenu', 'addRelay']);
+  });
+
+  it('resolves the runtime modules imported by compiled SFCs', async () => {
+    await import('basedom/hmr-runtime.js');
+    await import('basedom/directives-parity.js');
+    await import('basedom/fetch-directives.js');
+  });
+
   it('emits a module that imports the authored script and renders real DOM', async () => {
     const stateUrl = new URL('../state.js', import.meta.url).href;
     const source = `<template><p>{{ count }}</p></template>

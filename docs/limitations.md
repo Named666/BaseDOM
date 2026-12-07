@@ -8,7 +8,7 @@ Signals, computed values, effects, `watch`, cleanup, `mount`, HTML screens (`def
 
 ## CSP
 
-Template expressions do not use `eval` or `new Function`, so `script-src 'self'` does not need `'unsafe-eval'`. Scoped CSS is inserted in a `<style>` element. A `style-src` policy that allows neither `'unsafe-inline'` nor the nonce passed to `setStyleNonce` blocks that CSS. The nonce is not an HTML sanitizer. `renderServerTemplate` strips script and inline handlers from server fragments; it is not a general filter for untrusted HTML. `raw()` is trusted HTML.
+Template expressions do not use `eval` or `new Function`, so `script-src 'self'` does not need `'unsafe-eval'`. No-build inline `<script setup>` is loaded as a generated `data:` module and therefore needs `data:` in `script-src`; use `<script setup src>` or the optional Vite compiler to avoid that requirement. Scoped CSS is inserted into a `<style>` element. A `style-src` policy that allows neither `'unsafe-inline'` nor the nonce passed to `setStyleNonce` blocks that CSS. The nonce is not an HTML sanitizer. `renderServerTemplate` strips script and inline handlers from server fragments; it is not a general filter for untrusted HTML. `raw()` is trusted HTML.
 
 ## Tested in this milestone
 
@@ -28,7 +28,7 @@ Template expressions do not use `eval` or `new Function`, so `script-src 'self'`
 - **Slots keep the parent scope.** Scoped CSS skips elements marked `data-basedom-slot` and their descendants. It is not Shadow DOM. `:global`, deep selectors, and complicated keyframes are not a supported contract.
 - **`x-boundary` catches render and effect errors in its subtree.** It does not catch errors thrown from event handlers or from `setTimeout` / `setInterval`.
 - **HMR preserves signals when the declaration list is unchanged.** Template and style edits do not rerun setup. A script edit copies values onto the new signals by name and order. Adding, removing, or renaming a `signal()` remounts that instance and logs `BD1020`. State created outside `signal()` (a plain object closed over in setup) is not restored. Editing the route module re-renders the current route and does not preserve screen state. HMR code is not in the production bundle.
-- **The app graph is dev and build tooling.** It uses Rollup's parser for scripts and a scanner for templates. It is not a language server. `BD1034` can flash while files are still loading, then clears on the next rebuild once a parent references the component.
+- **The app graph is dev and build tooling.** It uses the installed Vite bundler's parser for scripts and a scanner for templates. It is not a language server. `BD1034` can flash while files are still loading, then clears on the next rebuild once a parent references the component.
 - **Expressions are a subset of JavaScript.** See [sfc.md](./sfc.md). There is no event modifier (`.prevent`, `.stop`).
 - **No SSR or hydration.** `index.d.ts` types the tested JavaScript API. It does not type-check template expressions.
 - **Persistent signals** use `sessionStorage` and `JSON`. Values that do not survive `JSON.stringify` will not round-trip.

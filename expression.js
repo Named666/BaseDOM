@@ -52,6 +52,83 @@ function isIdentPart(char) {
   return /[A-Za-z0-9_$]/.test(char);
 }
 
+function skipQuotedString(source, start) {
+  const quote = source[start];
+  for (let index = start + 1; index < source.length; index += 1) {
+    if (source[index] === '\\') {
+      index += 1;
+      continue;
+    }
+    if (source[index] === quote) return index + 1;
+  }
+  throw new ExpressionError('Unterminated string in template expression');
+}
+
+function findTemplateExpressionEnd(source, start) {
+  let depth = 0;
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '"' || char === "'") {
+      index = skipQuotedString(source, index) - 1;
+      continue;
+    }
+    if (char === '`') {
+      index = readTemplateLiteral(source, index).end - 1;
+      continue;
+    }
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      if (depth === 0) return index;
+      depth -= 1;
+    }
+  }
+  throw new ExpressionError('Unterminated interpolation in template literal');
+}
+
+function readTemplateLiteral(source, start) {
+  const parts = [];
+  let text = '';
+  let index = start + 1;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '`') {
+      parts.push({ type: 'text', value: text });
+      return { parts, end: index + 1 };
+    }
+    if (char === '\\') {
+      const escaped = source[index + 1];
+      if (escaped === undefined) break;
+      const map = { n: '\n', r: '\r', t: '\t', '\\': '\\', '`': '`', '$': '$' };
+      if (escaped === 'u') {
+        const hex = source.slice(index + 2, index + 6);
+        if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new ExpressionError('Invalid unicode escape in template literal');
+        text += String.fromCharCode(parseInt(hex, 16));
+        index += 6;
+        continue;
+      }
+      if (escaped === '\n') {
+        index += 2;
+        continue;
+      }
+      text += map[escaped] ?? escaped;
+      index += 2;
+      continue;
+    }
+    if (source.startsWith('${', index)) {
+      parts.push({ type: 'text', value: text });
+      text = '';
+      const expressionStart = index + 2;
+      const expressionEnd = findTemplateExpressionEnd(source, expressionStart);
+      parts.push({ type: 'expression', value: source.slice(expressionStart, expressionEnd) });
+      index = expressionEnd + 1;
+      continue;
+    }
+    text += char;
+    index += 1;
+  }
+  throw new ExpressionError('Unterminated template literal');
+}
+
 function tokenize(input) {
   const tokens = [];
   const source = String(input);
@@ -71,7 +148,10 @@ function tokenize(input) {
 
     const two = source.slice(index, index + 2);
     const three = source.slice(index, index + 3);
-    if (two === '?.') throw new ExpressionError('Optional chaining (?.) is not supported in template expressions');
+    if (two === '?.') {
+      pushOp('?.', 2);
+      continue;
+    }
     if (two === '=>') throw new ExpressionError('Arrow functions are not supported in template expressions');
     if (three === '===' || three === '!==') {
       pushOp(three, 3);
@@ -113,6 +193,13 @@ function tokenize(input) {
       }
       if (!closed) throw new ExpressionError('Unterminated string in template expression');
       tokens.push({ type: 'string', value });
+      continue;
+    }
+
+    if (char === '`') {
+      const template = readTemplateLiteral(source, index);
+      tokens.push({ type: 'template', parts: template.parts });
+      index = template.end;
       continue;
     }
 
@@ -182,6 +269,17 @@ class Parser {
     }
   }
 
+  parseCallArguments() {
+    const args = [];
+    if (!this.peekOp(')')) {
+      do {
+        args.push(this.parseExpression());
+      } while (this.matchOp(','));
+    }
+    this.expectOp(')');
+    return args;
+  }
+
   parseExpression() {
     let left = this.parseBinary(1);
     if (this.matchOp('?')) {
@@ -222,6 +320,23 @@ class Parser {
   parsePostfix() {
     let expr = this.parsePrimary();
     while (true) {
+      if (this.matchOp('?.')) {
+        if (this.matchOp('(')) {
+          expr = { type: 'call', callee: expr, args: this.parseCallArguments(), optional: true };
+          continue;
+        }
+        if (this.matchOp('[')) {
+          const property = this.parseExpression();
+          this.expectOp(']');
+          expr = { type: 'member', object: expr, property, computed: true, optional: true };
+          continue;
+        }
+        const token = this.peek();
+        if (!token || token.type !== 'ident') throw new ExpressionError('Expected a property, computed property, or call after optional chaining');
+        this.index += 1;
+        expr = { type: 'member', object: expr, property: { type: 'literal', value: token.value }, computed: false, optional: true };
+        continue;
+      }
       if (this.matchOp('.')) {
         const token = this.peek();
         if (!token || token.type !== 'ident') throw new ExpressionError('Expected property name');
@@ -236,14 +351,7 @@ class Parser {
         continue;
       }
       if (this.matchOp('(')) {
-        const args = [];
-        if (!this.peekOp(')')) {
-          do {
-            args.push(this.parseExpression());
-          } while (this.matchOp(','));
-        }
-        this.expectOp(')');
-        expr = { type: 'call', callee: expr, args };
+        expr = { type: 'call', callee: expr, args: this.parseCallArguments() };
         continue;
       }
       break;
@@ -258,6 +366,11 @@ class Parser {
     if (token.type === 'number' || token.type === 'string') {
       this.index += 1;
       return { type: 'literal', value: token.value };
+    }
+
+    if (token.type === 'template') {
+      this.index += 1;
+      return { type: 'template', parts: token.parts };
     }
 
     if (token.type === 'ident') {
@@ -363,6 +476,10 @@ function evalAst(node, context) {
   switch (node.type) {
     case 'literal':
       return node.value;
+    case 'template':
+      return node.parts.map((part) => part.type === 'text'
+        ? part.value
+        : String(evaluateParsed(part.value, context))).join('');
     case 'ident':
       return unwrapSignal(lookup(context, node.name));
     case 'unary': {
@@ -446,6 +563,7 @@ function evalBinary(node, context) {
 
 function evalMember(node, context) {
   const object = evalAst(node.object, context);
+  if (object == null && node.optional) return undefined;
   const key = node.computed ? evalAst(node.property, context) : node.property.value;
   assertSafeKey(key);
   if (object == null) return undefined;
@@ -456,20 +574,23 @@ function evalCall(node, context) {
   const args = () => node.args.map((arg) => evalAst(arg, context));
   if (node.callee.type === 'member') {
     const object = evalAst(node.callee.object, context);
+    if (object == null && node.callee.optional) return undefined;
     const key = node.callee.computed ? evalAst(node.callee.property, context) : node.callee.property.value;
     assertSafeKey(key);
     if (object == null) throw new ExpressionError('Cannot call a method on an empty value');
     const fn = object[key];
+    if (node.optional && fn == null) return undefined;
     if (typeof fn !== 'function') throw new ExpressionError(`"${String(key)}" is not a function`);
     return fn.apply(object, args());
   }
   if (node.callee.type === 'ident') {
-    const raw = lookup(context, node.callee.name);
-    const fn = isSignal(raw) ? unwrapSignal(raw) : raw;
+    const fn = lookup(context, node.callee.name);
+    if (node.optional && fn == null) return undefined;
     if (typeof fn !== 'function') throw new ExpressionError(`"${node.callee.name}" is not a function`);
     return fn(...args());
   }
   const fn = evalAst(node.callee, context);
+  if (node.optional && fn == null) return undefined;
   if (typeof fn !== 'function') throw new ExpressionError('Expression is not a function');
   return fn(...args());
 }

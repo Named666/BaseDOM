@@ -1,11 +1,20 @@
 // graph.js
 // Dev and build-time app graph. Not imported by the screen runtime.
-// Scripts are parsed with Rollup's parser (shipped with Vite). Templates use
-// a small scanner so locations stay file:line:column without a runtime dependency.
+// Scripts use the parser supplied by Vite's bundler. Templates use a small
+// scanner so locations stay file:line:column without a runtime dependency.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseAst } from 'rollup/parseAst';
+
+let parseAst;
+try {
+  ({ parseAst } = await import('rolldown/parseAst'));
+} catch (error) {
+  if (error.code !== 'ERR_MODULE_NOT_FOUND' || !/Cannot find package 'rolldown'/.test(error.message)) {
+    throw error;
+  }
+  ({ parseAst } = await import('rollup/parseAst'));
+}
 
 const HTML_TAGS = new Set(`a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track u ul var video wbr`.split(' '));
 
