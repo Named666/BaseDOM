@@ -257,5 +257,8 @@ export function parseNode(node, context, componentStyles = null) {
     }
     if (componentStyles) props.styles = componentStyles;
     const children = preprocessNodes(Array.from(node.childNodes)).map(child => parseNode(child, context)).filter(Boolean);
-    return Element(node.tagName.toLowerCase())({ ...props, children });
+    // Preserve SVG namespaces and case-sensitive names such as linearGradient.
+    const namespaceURI = node.namespaceURI;
+    const tag = namespaceURI === 'http://www.w3.org/1999/xhtml' ? node.tagName.toLowerCase() : node.localName;
+    return Element(tag)({ ...props, children, namespaceURI });
 }

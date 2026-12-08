@@ -211,3 +211,21 @@ describe('templates update the real DOM', () => {
     assert.equal(shouldInterceptLink(external, event), false);
   });
 });
+
+
+it('preserves SVG elements, attributes, and HTML inside foreignObject', () => {
+  const View = defineSfc({
+    template: '<div><svg viewBox="0 0 24 24"><defs><linearGradient id="shade"></linearGradient></defs><path d="M2 2h20" stroke="currentColor"></path><circle cx="12" cy="12" r="5"></circle><foreignObject><span>HTML</span></foreignObject></svg></div>',
+    setup: () => ({})
+  });
+  const el = place(View());
+  const svg = el.querySelector('svg');
+  for (const tag of ['svg', 'path', 'circle', 'linearGradient', 'foreignObject']) {
+    assert.equal(el.querySelector(tag).namespaceURI, 'http://www.w3.org/2000/svg');
+  }
+  assert.equal(svg.getAttribute('viewBox'), '0 0 24 24');
+  assert.equal(svg.querySelector('path').getAttribute('d'), 'M2 2h20');
+  assert.equal(svg.querySelector('span').namespaceURI, 'http://www.w3.org/1999/xhtml');
+  callOnUnmountRecursive(el);
+  el.remove();
+});

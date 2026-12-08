@@ -414,10 +414,10 @@ const extendedFor = {
         const { listExpr } = head;
         const itemName = head.kind === 'names' ? head.names[0] : head.names[0];
         const indexName = head.kind === 'names' && head.names.length === 2 ? head.names[1] : null;
-        const keyExpr = node.getAttribute('x-key');
+        const keyExpr = node.getAttribute('x-key') ?? node.getAttribute('x-for:key');
         const nodeClone = node.cloneNode(true);
         nodeClone.removeAttribute('x-for');
-        if (keyExpr != null) nodeClone.removeAttribute('x-key');
+        if (keyExpr != null) { nodeClone.removeAttribute('x-key'); nodeClone.removeAttribute('x-for:key'); }
 
         const start = document.createComment('x-for');
         const end = document.createComment('/x-for');
@@ -484,10 +484,14 @@ const extendedFor = {
                     if (row && row.el && row.el.getBoundingClientRect) row.el.__basedomFrom = row.el.getBoundingClientRect();
                 }
             }
+            const focused = document.activeElement;
+            let cursor = start;
             for (const key of nextKeys) {
                 const row = rows.get(key);
-                if (row && row.el !== end.previousSibling) parent.insertBefore(row.el, end);
+                if (row && row.el !== cursor.nextSibling) parent.insertBefore(row.el, cursor.nextSibling);
+                if (row) cursor = row.el;
             }
+            if (focused && focused !== document.activeElement && focused.isConnected) focused.focus({ preventScroll: true });
             if (end.isConnected) {
                 for (const key of nextKeys) {
                     const row = rows.get(key);

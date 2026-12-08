@@ -16,6 +16,25 @@ function place(view) {
 }
 
 describe('native x-model', () => {
+  it('accepts x-for:key and leaves unchanged keyed rows in place', () => {
+    const [items, setItems] = signal([{ id: 'a' }, { id: 'b' }]);
+    const View = defineSfc({
+      template: '<ul><li x-for="item in items" x-for:key="item.id">{{ item.id }}</li></ul>',
+      setup: () => ({ items })
+    });
+    const host = place(View);
+    const list = host.querySelector('ul');
+    const original = [...list.querySelectorAll('li')];
+    let moves = 0;
+    const insert = list.insertBefore.bind(list);
+    list.insertBefore = (...args) => { moves++; return insert(...args); };
+    setItems([...items()]);
+    assert.equal(moves, 0);
+    setItems([...items()].reverse());
+    assert.equal(list.querySelector('li'), original[1]);
+    callOnUnmountRecursive(host);
+    host.remove();
+  });
   it('binds text, checkbox, radio, select, and number inputs', () => {
     const [name, setName] = signal('Ada');
     const [agree, setAgree] = signal(false);

@@ -44,7 +44,8 @@
     "README.md",
     "CHANGELOG.md",
     "scripts/create.mjs",
-    "templates"
+    "templates",
+    "virtual.js"
   ],
   "types": "./index.d.ts",
   "exports": {
@@ -64,7 +65,8 @@
     "./fetch-directives.js": "./fetch-directives.js",
     "./fetch": "./fetch-directives.js",
     "./fetch.js": "./fetch.js",
-    "./vite": "./vite/plugin.js"
+    "./vite": "./vite/plugin.js",
+    "./virtual": "./virtual.js"
   },
   "scripts": {
     "test": "node --import ./test/register-dom.js --test test/*.test.js",
@@ -88,5 +90,8 @@
     "spa",
     "router"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@tanstack/virtual-core": "^3.19.17"
+  }
 }

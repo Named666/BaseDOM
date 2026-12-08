@@ -169,10 +169,10 @@ function simpleFor(parsingContext) {
             return () => [];
         }
         const [, itemName, indexName, listExpr] = forMatch;
-        const keyExpr = node.getAttribute('x-key');
+        const keyExpr = node.getAttribute('x-key') ?? node.getAttribute('x-for:key');
         const nodeClone = node.cloneNode(true);
         nodeClone.removeAttribute('x-for');
-        if (keyExpr != null) nodeClone.removeAttribute('x-key');
+        if (keyExpr != null) { nodeClone.removeAttribute('x-key'); nodeClone.removeAttribute('x-for:key'); }
         const start = document.createComment('x-for');
         const end = document.createComment('/x-for');
         const fragment = document.createDocumentFragment();
@@ -212,10 +212,14 @@ function simpleFor(parsingContext) {
             }
             const parent = end.parentNode;
             if (!parent) return;
+            const focused = document.activeElement;
+            let cursor = start;
             for (const key of nextKeys) {
                 const row = rows.get(key);
-                if (row && row.el !== end.previousSibling) parent.insertBefore(row.el, end);
+                if (row && row.el !== cursor.nextSibling) parent.insertBefore(row.el, cursor.nextSibling);
+                if (row) cursor = row.el;
             }
+            if (focused && focused !== document.activeElement && focused.isConnected) focused.focus({ preventScroll: true });
             if (end.isConnected) {
                 for (const key of nextKeys) {
                     const row = rows.get(key);

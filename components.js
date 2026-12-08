@@ -285,7 +285,7 @@ function appendChildToElement(element, child, effectsToCleanup) {
           val.forEach(collect);
         } else if (typeof val === 'string' || typeof val === 'number') {
           results.push(document.createTextNode(String(val)));
-        } else if (val instanceof HTMLElement) {
+        } else if (val instanceof globalThis.Element) {
           results.push(val);
         } else if (val instanceof DocumentFragment) {
           results.push(...Array.from(val.childNodes));
@@ -330,7 +330,7 @@ function appendChildToElement(element, child, effectsToCleanup) {
         }
       });
     }));
-  } else if (child instanceof HTMLElement) {
+  } else if (child instanceof globalThis.Element) {
     element.appendChild(child);
   } else if (child instanceof DocumentFragment) {
     // Live fragments (x-for anchors) must keep their real nodes. Other fragments are copied.
@@ -398,8 +398,8 @@ function setupLifecycleHooks(element, effectsToCleanup, { onMount, onUnmount, on
 export function createComponent(tag, options = {}) {
   // Normalize options
   const opts = typeof options === 'object' && !Array.isArray(options) ? options : { children: options };
-  const { attrs = {}, children = [], styles = '', onMount, onUnmount, onUpdate, onSubmit } = opts;
-  const element = document.createElement(tag);
+  const { attrs = {}, children = [], styles = '', namespaceURI, onMount, onUnmount, onUpdate, onSubmit } = opts;
+  const element = namespaceURI ? document.createElementNS(namespaceURI, tag) : document.createElement(tag);
 
   // Merge event handlers from attrs and top-level options
   const allAttrs = { ...attrs };
@@ -482,7 +482,7 @@ export function mount(component, target) {
     if (node && node.__basedomOwner) disposeOwner(node.__basedomOwner);
     return container;
   }
-  if (node instanceof HTMLElement || node instanceof DocumentFragment) replaceContent(container, node);
+  if (node instanceof globalThis.Element || node instanceof DocumentFragment) replaceContent(container, node);
   else container.textContent = node == null ? '' : String(node);
   container[RENDER_DISPOSE] = () => {
     container[RENDER_DISPOSE] = null;
@@ -508,7 +508,7 @@ export function renderComponent(component, container) {
     const disposeEffect = runWithOwner(owner, () => effect(() => {
       replaceContent(container, null);
       const el = component();
-      if (el instanceof HTMLElement || el instanceof DocumentFragment) safeAppendElement(container, el);
+      if (el instanceof globalThis.Element || el instanceof DocumentFragment) safeAppendElement(container, el);
       else container.textContent = el == null ? '' : String(el);
     }));
     container[RENDER_DISPOSE] = () => {
@@ -518,7 +518,7 @@ export function renderComponent(component, container) {
     };
     return;
   }
-  if (component instanceof HTMLElement || component instanceof DocumentFragment) safeAppendElement(container, component);
+  if (component instanceof globalThis.Element || component instanceof DocumentFragment) safeAppendElement(container, component);
   else container.textContent = component == null ? '' : String(component);
   container[RENDER_DISPOSE] = () => {
     container[RENDER_DISPOSE] = null;
