@@ -145,7 +145,7 @@ export function navigate(path, options = {}) {
   return job;
 }
 
-async function navigateNow(path, { replace = false, triggeredByPopstate = false } = {}, version) {
+async function navigateNow(path, { replace = false, triggeredByPopstate = false, focus = true } = {}, version) {
   path = normalizeRoutePath(path);
   const stale = () => version !== navigationVersion;
   if (stale()) return;
@@ -176,7 +176,7 @@ async function navigateNow(path, { replace = false, triggeredByPopstate = false 
     setPendingNavigation(path);
     const redirect = targetRouteMatch && targetRouteMatch.meta && targetRouteMatch.meta.redirect;
     if (redirect && normalizeRoutePath(redirect) !== path) {
-      return navigateNow(redirect, { replace: true, triggeredByPopstate }, version);
+      return navigateNow(redirect, { replace: true, triggeredByPopstate, focus }, version);
     }
 
     const rendered = await renderRoute(path, { isCurrent: () => version === navigationVersion });
@@ -185,10 +185,12 @@ async function navigateNow(path, { replace = false, triggeredByPopstate = false 
     // Update the `currentRoute` signal so future popstate handlers know the origin
     setCurrentRoute(path);
     markActiveLinks();
-    focusRouteHeading();
-
-    // Handle scroll behavior
-    await handleScrollBehavior(targetRouteMatch, currentRouteMatch, path);
+    // Layout query changes leave the outlet's focus and scroll position alone.
+    if (!rendered?.preserved) {
+      // Query-driven controls can update the URL without taking focus from typing.
+      if (focus) focusRouteHeading();
+      await handleScrollBehavior(targetRouteMatch, currentRouteMatch, path);
+    }
   } catch (err) {
     if (stale()) return;
     setErrorState(err);

@@ -66,10 +66,56 @@ describe('two-screen SPA', { concurrency: false }, () => {
     assert.equal(document.querySelector('header'), header);
   });
 
+  it('can preserve focus and selection in a persistent control while navigating', async () => {
+    await navigate('/');
+    const input = document.createElement('input');
+    input.value = 'search words';
+    document.querySelector('header').append(input);
+    input.focus(); input.setSelectionRange(2, 5);
+    await navigate('/about?q=search', { focus: false });
+    assert.equal(document.activeElement, input);
+    assert.equal(input.selectionStart, 2);
+    assert.equal(input.selectionEnd, 5);
+    assert.equal(document.querySelector('h1').textContent, 'About');
+    await navigate('/');
+    assert.equal(document.activeElement, document.querySelector('h1'), 'normal navigation still focuses the new heading');
+  });
+
   it('shows a 404 inside the layout for an unknown path', async () => {
     await navigate('/missing');
     assert.equal(document.querySelector('header').textContent, 'App');
     assert.match(document.querySelector('main').textContent, /404/);
+  });
+
+  it('preserves an opted-in outlet for layout query changes, including history navigation', async () => {
+    await navigate('/');
+    document.querySelector('[x-outlet]').setAttribute('x-preserve-query', 'search');
+    const detail = document.querySelector('.name');
+    detail.value = 'Retained draft';
+    detail.parentElement.scrollTop = 120;
+    detail.focus();
+
+    for (const path of ['/?search=', '/?search=words', '/']) {
+      await navigate(path);
+      assert.equal(document.querySelector('.name'), detail);
+      assert.equal(detail.value, 'Retained draft');
+      assert.equal(detail.parentElement.scrollTop, 120);
+      assert.equal(document.activeElement, detail);
+      assert.equal(homeStops, 0);
+    }
+    history.replaceState({}, '', '/?search=words');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(document.querySelector('.name'), detail);
+
+    await navigate('/?post=another');
+    assert.notEqual(document.querySelector('.name'), detail, 'detail query changes still render');
+    assert.equal(homeStops, 1);
+    await navigate('/about?search=words');
+    assert.equal(document.querySelector('h1').textContent, 'About', 'detail route changes still render');
+    await navigate('/missing');
+    await navigate('/about?search=more');
+    assert.equal(document.querySelector('h1').textContent, 'About', 'returning from a 404 renders the detail again');
   });
 
   it('lets a later navigation replace one that is still in a guard', async () => {

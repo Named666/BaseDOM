@@ -93,9 +93,11 @@ export let rootElementSelector = '#app';
 const [currentView, setCurrentView] = signal(null);
 export { setCurrentView };
 let prevRoutes = [];
+let lastRenderedPath = null;
 
 export function resetRenderState() {
   prevRoutes = [];
+  lastRenderedPath = null;
 }
 const componentCache = new Map();
 
@@ -339,6 +341,23 @@ export async function renderRoute(pathname, nav = {}) {
     const match = findMatchingRoute(cleanPath);
     if (match) {
       const { matched, params } = match;
+      // An outlet can opt out of remounts for query parameters owned by its layout.
+      const preservedQuery = findOutlet(matched.at(-1).route.outlet || 'main')
+        ?.getAttribute('x-preserve-query')?.split(',').map(key => key.trim()).filter(Boolean) || [];
+      if (lastRenderedPath && preservedQuery.length &&
+          matched.length === prevRoutes.length && matched.every((entry, index) => entry.route === prevRoutes[index])) {
+        const detailPath = path => {
+          const url = new URL(path, 'http://basedom.local');
+          for (const key of preservedQuery) url.searchParams.delete(key);
+          url.searchParams.sort();
+          return url.pathname + url.search;
+        };
+        if (detailPath(pathname) === detailPath(lastRenderedPath)) {
+          lastRenderedPath = pathname;
+          return { preserved: true };
+        }
+      }
+      lastRenderedPath = null;
       // Set document title from route meta
       const titles = matched.map(m => {
         const t = m.route.meta?.title;
@@ -357,8 +376,10 @@ export async function renderRoute(pathname, nav = {}) {
         return;
       }
       await paintMatched(matched, params, query, loaded, null);
+      lastRenderedPath = pathname;
       return;
     } else {
+      lastRenderedPath = null;
       document.title = '404 Not Found';
       devWarn(`Route not found: ${pathname}`);
       notFoundElement = createComponent('h1', { children: '404 Not Found' });
@@ -389,6 +410,7 @@ export async function renderRoute(pathname, nav = {}) {
     setCurrentView(element);
     if (match) prevRoutes = match.matched.map(m => m.route);
   } catch (err) {
+    lastRenderedPath = null;
     const errorContent = await handleError(err, 'during renderRoute');
     setCurrentView(errorContent);
   } finally {

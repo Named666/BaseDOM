@@ -31,6 +31,15 @@ test('virtual list bounds DOM, scrolls, updates keyed rows and disposes', async 
   await frame();
   assert.equal(host.querySelector('article'), first);
   assert.equal(first.textContent, 'updated');
+  const retained = items();
+  container.style.display = 'none';
+  setItems([]);
+  await frame();
+  assert.equal(host.querySelector('article'), first, 'hidden cached views retain mounted rows');
+  container.style.display = '';
+  setItems(retained);
+  await frame();
+  assert.equal(host.querySelector('article'), first, 'showing a cached view reuses its keyed rows');
   container.scrollTop = 24000;
   container.dispatchEvent(new Event('scroll'));
   await frame();

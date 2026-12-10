@@ -108,15 +108,15 @@ function processNodesRecursively(element, hookName, passElement = true, children
     if (!element) return;
     const visit = (node) => {
         if (!node) return;
-        if (node.nodeType === Node.COMMENT_NODE) {
+        const isAnchor = node.nodeType === Node.COMMENT_NODE;
+        if (isAnchor) {
             if (hookName === '__onUnmount' && typeof node.__dispose === 'function') {
                 const dispose = node.__dispose;
                 node.__dispose = null;
                 try { dispose(); } catch (error) { console.error('[BaseDOM] anchor cleanup error', error); }
             }
-            return;
         }
-        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        if (!isAnchor && node.nodeType !== Node.ELEMENT_NODE) return;
         if (hookName === '__onUnmount' && node.__unmounted) return;
         if (childrenFirst) Array.from(node.childNodes).forEach(visit);
         const alreadyMounted = hookName === '__onMount' && node.__mounted;

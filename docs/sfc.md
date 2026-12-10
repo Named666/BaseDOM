@@ -22,7 +22,7 @@ p { font-weight: 600; }
 
 `setup` runs once per instance. Names it declares are visible to the template. Both the no-build runtime loader and the optional Vite compiler return setup bindings for you. A hand-written setup module should `return` its bindings. `const props = defineProps()` is a normal binding. The compiler names its own setup argument `__props` when your script already declares `props`.
 
-Scoped CSS adds a class to the component root and prefixes other selectors as descendants of that class. Style the root with `&`. Slotted content is marked `data-basedom-slot` and is not matched.
+Scoped CSS adds a class to the component root. Ordinary selectors match the root as well as its descendants: `.panel` styles a root with `class="panel"`, and `.panel h1` styles headings inside it. `&` explicitly selects the component root. For a single root element, that is the element inside `<template>`; multiple roots receive a generated wrapper. The mount container (including `x-outlet`) belongs to the parent component and is not selected by `&`. Style that container in the parent's stylesheet. Slotted content is marked `data-basedom-slot` and is not matched.
 
 ## Props, events, slots, and context
 

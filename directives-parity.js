@@ -328,10 +328,22 @@ export const xTeleportDirective = {
     clone.removeAttribute('x-teleport');
     const anchor = document.createComment('x-teleport');
     const rendered = parseNode(clone, context);
-    const target = selector ? document.querySelector(selector) : null;
-    if (target && rendered instanceof Node) {
-      target.appendChild(rendered);
+    const mount = () => {
+      if (!anchor.isConnected) return false;
+      const mountedTarget = selector ? document.querySelector(selector) : null;
+      if (!mountedTarget || !(rendered instanceof Node)) return false;
+      if (rendered.parentNode !== mountedTarget) mountedTarget.appendChild(rendered);
+      callOnMountRecursive(rendered);
+      return true;
+    };
+    anchor.__onMount = () => {
+      if (mount()) return;
+      // A nested component can mount before the enclosing layout is inserted.
+      queueMicrotask(() => { if (anchor.isConnected) mount(); });
+    };
+    if (rendered instanceof Node) {
       anchor.__onUnmount = () => {
+        callOnUnmountRecursive(rendered);
         if (rendered.parentNode) rendered.parentNode.removeChild(rendered);
       };
     }

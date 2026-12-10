@@ -169,11 +169,73 @@ function isSignalLike(value) {
   return typeof value === 'function' && (value.__isSignal || value._isSignal || typeof value.set === 'function');
 }
 
-/**
- * Handles scoped CSS styles for a component.
- * @param {string} styles - The CSS styles string.
- * @param {HTMLElement} element - The element to apply styles to.
- */
+// Visit selector punctuation outside strings, attribute selectors, and functions.
+// A comma in :is(.a, .b) or [title="a, b"] does not separate selectors.
+function* selectorTokens(selector) {
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    if (char === '\\') { i++; continue; }
+    if (quote) {
+      if (char === quote) quote = '';
+      continue;
+    }
+    if (char === '"' || char === "'") { quote = char; continue; }
+    if (char === '/' && selector[i + 1] === '*') {
+      const end = selector.indexOf('*/', i + 2);
+      i = end < 0 ? selector.length : end + 1;
+      continue;
+    }
+    if (char === '(' || char === '[') { depth++; continue; }
+    if (char === ')' || char === ']') { depth--; continue; }
+    if (depth === 0) yield { char, index: i };
+  }
+}
+
+function splitSelectors(selector) {
+  const parts = [];
+  let start = 0;
+  for (const { char, index } of selectorTokens(selector)) {
+    if (char !== ',') continue;
+    parts.push(selector.slice(start, index));
+    start = index + 1;
+  }
+  parts.push(selector.slice(start));
+  return parts;
+}
+
+function isPseudoElement(selector, index) {
+  return /^::|^:(?:before|after|first-line|first-letter)\b/.test(selector.slice(index));
+}
+
+function rootSelector(selector, className) {
+  let end = selector.length;
+  for (const { char, index } of selectorTokens(selector)) {
+    if (/\s|[>+~]/.test(char) || (char === '|' && selector[index + 1] === '|') || (char === ':' && isPseudoElement(selector, index))) {
+      end = index;
+      break;
+    }
+  }
+  const first = selector.slice(0, end);
+  const rest = selector.slice(end);
+  // A sibling of the component root is outside its scope.
+  if (/^[+~|]/.test(rest.trimStart())) return '';
+  return `.${className}${first ? `:is(${first})` : ''}${rest}`;
+}
+
+function excludeSlots(selector) {
+  let end = selector.length;
+  for (const { char, index } of selectorTokens(selector)) {
+    if (char === ':' && isPseudoElement(selector, index)) {
+      end = index;
+      break;
+    }
+  }
+  return `${selector.slice(0, end)}:not([data-basedom-slot]):not([data-basedom-slot] *)${selector.slice(end)}`;
+}
+
+/** Scope selectors to the component root and its descendants. */
 export function scopeCss(css, className) {
   function prefixSelectors(input, scopeClass) {
     // Scope @keyframes names
@@ -201,22 +263,26 @@ export function scopeCss(css, className) {
     });
     css = tempCss;
     const scopeOne = (sel) => {
-      sel = sel.trim();
+      sel = sel.replace(/^(?:\s|\/\*[\s\S]*?\*\/)+/, '').trim();
       if (!sel) return '';
       if (sel.startsWith('&')) return `.${className}${sel.substring(1)}`;
       if (sel.startsWith(`.${className}`)) return sel;
+      // Match either the first compound on the root itself, or the full
+      // selector below it. A descendant prefix alone cannot match .panel h1
+      // when .panel is the component root.
+      const selectors = [`.${className} ${sel}`, rootSelector(sel, className)].filter(Boolean);
       // Slotted content is marked and keeps the parent's styles.
-      return `.${className} ${sel}:not([data-basedom-slot]):not([data-basedom-slot] *)`;
+      return selectors.map(excludeSlots).join(', ');
     };
     // Prefix selectors
     css = css.replace(/(^|\})\s*([^{@}][^{]*)\{/g, (match, brace, selector) => {
-      const selectors = selector.split(',').map(scopeOne);
+      const selectors = splitSelectors(selector).map(scopeOne);
       return `${brace} ${selectors.join(', ')}{`;
     });
     // Prefix selectors in @media/@supports
     css = css.replace(/(@media[^{]+{[\s\S]*?})/g, block => {
       return block.replace(/([^{@}][^{]*)\{/g, (match, selector) => {
-        const selectors = selector.split(',').map(scopeOne);
+        const selectors = splitSelectors(selector).map(scopeOne);
         return `${selectors.join(', ')}{`;
       });
     });
@@ -285,10 +351,10 @@ function appendChildToElement(element, child, effectsToCleanup) {
           val.forEach(collect);
         } else if (typeof val === 'string' || typeof val === 'number') {
           results.push(document.createTextNode(String(val)));
-        } else if (val instanceof globalThis.Element) {
-          results.push(val);
         } else if (val instanceof DocumentFragment) {
           results.push(...Array.from(val.childNodes));
+        } else if (val instanceof globalThis.Node) {
+          results.push(val);
         } else if (val === null || typeof val === 'undefined') {
           // nothing
         } else if (typeof val === 'object' && val.__html) {
@@ -314,7 +380,7 @@ function appendChildToElement(element, child, effectsToCleanup) {
       }
       currentChildNodes.forEach(node => {
         const finish = () => {
-          if (node.nodeType === Node.ELEMENT_NODE) callOnUnmountRecursive(node);
+          callOnUnmountRecursive(node);
           if (node.parentNode === element) element.removeChild(node);
         };
         if (node.__basedomLeave) node.__basedomLeave(finish);
@@ -324,17 +390,17 @@ function appendChildToElement(element, child, effectsToCleanup) {
       newNodes.forEach(newNode => {
         element.insertBefore(newNode, marker);
         currentChildNodes.push(newNode);
-        if (newNode.nodeType === Node.ELEMENT_NODE && !mountedNodes.has(newNode)) {
+        if (!mountedNodes.has(newNode)) {
           callOnMountRecursive(newNode);
           mountedNodes.add(newNode);
         }
       });
     }));
-  } else if (child instanceof globalThis.Element) {
-    element.appendChild(child);
   } else if (child instanceof DocumentFragment) {
     // Live fragments (x-for anchors) must keep their real nodes. Other fragments are copied.
     element.appendChild(child.__live ? child : child.cloneNode(true));
+  } else if (child instanceof globalThis.Node) {
+    element.appendChild(child);
   } else if (typeof child === 'object' && child !== null && child.__html) {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = child.__html;

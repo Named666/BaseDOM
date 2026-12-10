@@ -42,12 +42,21 @@ registerDirective('x-virtual', {
     }
     function render() {
       if (!virtualizer || disposed) return;
+      // A cached view hidden by x-show has no viewport. Keep its mounted rows
+      // instead of treating the temporary zero-size range as an empty list.
+      if (typeof host.checkVisibility === 'function' && !host.checkVisibility()) return;
+      for (let ancestor = host; ancestor; ancestor = ancestor.parentElement) {
+        if (ancestor.hidden || ancestor.style.display === 'none') return;
+      }
       const scroller = host.parentElement;
       const margin = host.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
       if (margin !== virtualizer.options.scrollMargin) {
         virtualizer.setOptions({ ...virtualizer.options, scrollMargin: margin });
       }
       const visible = virtualizer.getVirtualItems();
+      // ResizeObserver can still report the hidden viewport for one frame
+      // after x-show reveals it. Wait for its range before dropping rows.
+      if (items.length && !visible.length) return;
       const keep = new Set(visible.map(item => item.key));
       for (const [key, row] of rows) if (!keep.has(key)) drop(key, row);
       virtualizer.measureElement(null);
