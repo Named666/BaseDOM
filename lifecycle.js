@@ -10,7 +10,7 @@
  * active owner (see state.js). onCleanup from inside onMount is supported.
  */
 
-import { getCurrentOwner, runWithMountingOwner, onCleanup, disposeOwner } from './state.js';
+import { getCurrentOwner, runWithMountingOwner, onCleanup, disposeOwner } from 'basedom/state.js';
 
 export { onCleanup };
 

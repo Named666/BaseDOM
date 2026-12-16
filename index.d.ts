@@ -83,3 +83,5 @@ export function startRouter(options?: { mode?: 'history' | 'hash' }): void;
 export function startApp(rootSelector?: string): void;
 export function navigate(path: string, options?: { replace?: boolean; triggeredByPopstate?: boolean }): Promise<void>;
 export function shouldInterceptLink(link: Element, event: MouseEvent): boolean;
+export type LinkHrefResolver = (href: string, link: HTMLAnchorElement, event: MouseEvent) => string | void;
+export function setLinkHrefResolver(resolver: LinkHrefResolver | null): void;

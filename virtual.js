@@ -2,7 +2,7 @@
 import { Virtualizer, observeElementRect, observeElementOffset, elementScroll, defaultRangeExtractor } from '@tanstack/virtual-core';
 import { registerDirective } from './parser.js';
 import { evaluateExpression } from './expression.js';
-import { signal, effect, untrack, createOwner, runWithOwner, disposeOwner, getCurrentOwner } from './state.js';
+import { signal, effect, untrack, createOwner, runWithOwner, disposeOwner, getCurrentOwner } from 'basedom/state.js';
 import { callOnMountRecursive, callOnUnmountRecursive } from './lifecycle.js';
 
 registerDirective('x-virtual', {

@@ -1,4 +1,4 @@
-import { computed, createResource, defineProps, defineSfc, emit, inject, navigate, provide, setStyleNonce, signal, startRouter, watch } from '../index.js';
+import { computed, createResource, defineProps, defineSfc, emit, inject, navigate, provide, setStyleNonce, signal, startRouter, watch } from 'basedom';
 
 const [count, setCount] = signal(0);
 setCount(count() + 1);

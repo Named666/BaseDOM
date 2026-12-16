@@ -1,10 +1,10 @@
 // parser.js
 import { Element } from './html.js';
-import { computed } from './state.js';
+import { computed } from 'basedom/state.js';
 import { _reactive, evaluateExpression, childScope } from './expression.js';
 import { reportDiagnostic } from './diagnostics.js';
-import { getComponent } from './registry.js';
-import { normalizeAttrValue } from './components.js';
+import { getComponent } from 'basedom/registry.js';
+import { normalizeAttrValue } from 'basedom/components.js';
 
 /**
  * Parses text content for {{...}} interpolation.
@@ -65,7 +65,7 @@ export function parseTemplateSource(template) {
  * @returns {Promise<Function>}
  */
 export async function parseComponent(htmlText, options = {}) {
-  const { parseComponentSource } = await import('./sfc.js');
+  const { parseComponentSource } = await import('basedom/sfc.js');
   return parseComponentSource(htmlText, options);
 }
 

@@ -226,6 +226,16 @@ function focusRouteHeading() {
 }
 
 let linkInterceptionAttached = false;
+let linkHrefResolver = null;
+
+/**
+ * Set the optional policy that rewrites an intercepted x-link's navigation target.
+ * Returning a non-empty string uses that target without changing the anchor.
+ * @param {((href: string, link: HTMLAnchorElement, event: MouseEvent) => unknown) | null} resolver
+ */
+export function setLinkHrefResolver(resolver) {
+  linkHrefResolver = typeof resolver === 'function' ? resolver : null;
+}
 
 /**
  * SPA interception is opt-in. Only anchors with `x-link` are handled.
@@ -267,7 +277,14 @@ export function attachLinkInterception() {
     const link = event.target && event.target.closest ? event.target.closest('a[x-link]') : null;
     if (!shouldInterceptLink(link, event)) return;
     event.preventDefault();
-    const href = link.getAttribute('href');
-    if (href && normalizeRoutePath(href) !== readBrowserRoute()) navigate(href);
+    const href = link.getAttribute('href') || '';
+    let target = href;
+    if (linkHrefResolver) {
+      try {
+        const resolved = linkHrefResolver(href, link, event);
+        if (typeof resolved === 'string' && resolved.length) target = resolved;
+      } catch { /* Keep the anchor's original target if application policy fails. */ }
+    }
+    if (target && normalizeRoutePath(target) !== readBrowserRoute()) navigate(target);
   });
 }

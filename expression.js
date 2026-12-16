@@ -4,7 +4,7 @@
 // Templates may read the context object, call functions the application placed
 // there, and assign to signals. They cannot reach window, document, or Function.
 
-import { isSignal, unwrapSignal } from './state.js';
+import { isSignal, unwrapSignal } from 'basedom/state.js';
 import { reportDiagnostic } from './diagnostics.js';
 
 export class ExpressionError extends Error {
