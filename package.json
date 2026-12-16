@@ -1,7 +1,7 @@
 {
   "name": "basedom",
   "author": "named666",
-  "version": "0.5.1",
+  "version": "1.0.0",
   "description": "Small reactive UI library. Real DOM updates, no virtual DOM, no runtime dependencies.",
   "main": "./index.js",
   "type": "module",
