@@ -1,0 +1,27 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav>
+    </header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 05 · ROUTING</p><h1>Move through a tiny app.</h1><p>The demo uses hash mode so its URLs work on GitHub Pages. Try the links, open a profile route, then use browser back and forward.</p></section>
+      <div class="demo-columns route-columns">
+        <section class="demo-panel route-play-panel" aria-label="Interactive router demo">
+          <div id="route-app"></div>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p>
+          <h2>Layout plus outlet.</h2>
+          <p>The router keeps the parent layout mounted, places a child screen in <code>x-outlet</code>, and passes <code>:name</code> as a route parameter.</p>
+          <div class="demo-code"><span>defineRoute({</span><span>&nbsp; path: '/',</span><span>&nbsp; component: Layout,</span><span>&nbsp; children: routes</span><span>});</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/demo-main.js" target="_blank" rel="noreferrer">View route setup ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/routing-layout.html" target="_blank" rel="noreferrer">View layout component ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Next example"><a href="./fetch.html">Next playground: Fetch and swap →</a></nav>
+    </main>
+    <footer class="playground-footer"><span>Routes and screens are loaded as browser modules.</span><a href="../index.html#routing">Read the router guide →</a></footer>
+  </div>
+</template>

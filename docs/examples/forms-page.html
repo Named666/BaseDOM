@@ -1,0 +1,65 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav>
+    </header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 03 · FORMS</p><h1>Build a form from signals.</h1><p>Edit the fields and submit. Each control is connected with <code>x-model</code>; validation and the confirmation panel update from the same signal values.</p></section>
+      <div class="demo-columns form-columns">
+        <section class="demo-panel form-panel" aria-label="Interactive request form">
+          <form @submit="submit">
+            <div class="form-row">
+              <label class="demo-field">Your name
+                <input type="text" x-model.trim="name" autocomplete="name" placeholder="Ada Lovelace">
+              </label>
+              <label class="demo-field">Email
+                <input type="email" x-model.trim="email" autocomplete="email" placeholder="ada@example.com">
+              </label>
+            </div>
+            <fieldset class="demo-fieldset">
+              <legend>Plan</legend>
+              <label><input type="radio" name="plan" value="starter" x-model="plan"> Starter</label>
+              <label><input type="radio" name="plan" value="team" x-model="plan"> Team</label>
+              <label><input type="radio" name="plan" value="studio" x-model="plan"> Studio</label>
+            </fieldset>
+            <div class="form-row">
+              <label class="demo-field">What are you building?
+                <select x-model="topic">
+                  <option value="dashboard">Dashboard</option>
+                  <option value="content">Content site</option>
+                  <option value="tool">Browser tool</option>
+                </select>
+              </label>
+              <label class="demo-field">Seats
+                <input type="number" min="1" max="50" x-model.number="seats">
+              </label>
+            </div>
+            <label class="demo-check"><input type="checkbox" x-model="updates"> Send me occasional project updates</label>
+            <p class="demo-error" x-if="error" role="alert">{{ error }}</p>
+            <button class="demo-button" type="submit">Review request</button>
+          </form>
+          <section class="form-result" x-if="submitted" aria-live="polite">
+            <p class="eyebrow">REQUEST READY</p>
+            <h2>Thanks, {{ name }}.</h2>
+            <p>{{ planLabel }} plan · {{ seats }} seat<span x-if="seats !== 1">s</span> · {{ topicLabel }}</p>
+            <p x-if="updates">Project updates are on for {{ email }}.</p>
+            <button class="text-button" type="button" @click="editAgain">Edit response</button>
+          </section>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p>
+          <h2>One source of truth.</h2>
+          <p>The form controls write to signals, and the review summary reads those same signals. No manual DOM queries are needed to collect field values.</p>
+          <div class="demo-code"><span>&lt;input x-model.trim="name"&gt;</span><span>&lt;input type="number" x-model.number="seats"&gt;</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/forms-setup.js" target="_blank" rel="noreferrer">View form setup ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/forms-page.html" target="_blank" rel="noreferrer">View component HTML ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Next example"><a href="./async.html">Next playground: Async resources <span aria-hidden="true">→</span></a></nav>
+    </main>
+    <footer class="playground-footer"><span>BaseDOM supports x-model on text, number, radio, select, and checkbox controls.</span><a href="../index.html#templates">Read the template guide →</a></footer>
+  </div>
+</template>
+<script setup src="./forms-setup.js"></script>

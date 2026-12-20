@@ -1,0 +1,458 @@
+<template>
+<a class="skip-link" href="#main">Skip to documentation</a>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="BaseDOM documentation home">
+        <img src="./assets/basedom-logo.svg" alt="BaseDOM">
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+        <span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Toggle navigation</span>
+      </button>
+      <nav id="primary-nav" class="topnav" aria-label="Main navigation">
+        <a href="#overview">Overview</a>
+        <a href="#start">Get started</a>
+        <a href="#examples">Examples</a>
+        <a href="./guides/index.html">Guides</a>
+        <a href="#reference">Reference</a>
+        <a class="github-link" href="https://github.com/Named666/BaseDOM" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-mark"></span> A small reactive UI library</p>
+            <h1>HTML components.<br><span>Reactive updates.</span><br>Real DOM.</h1>
+            <p class="hero-lede">BaseDOM gives ordinary HTML a reactive layer. Describe a component once, then let signals update the exact text, attributes, and elements that depend on them.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#start">Build your first component <span aria-hidden="true">→</span></a>
+              <a class="button button-quiet" href="#how-it-works">See how it works</a>
+            </div>
+            <div class="hero-facts" aria-label="BaseDOM characteristics">
+              <span><b>01</b> No virtual DOM</span>
+              <span><b>02</b> HTML-first</span>
+              <span><b>03</b> Vite optional</span>
+            </div>
+          </div>
+          <div class="hero-code-wrap" aria-label="A BaseDOM component example">
+            <div class="hero-code-label"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Counter.html</span><span class="file-chip">HTML + JS</span></div>
+            <pre class="hero-code"><code><span class="code-muted">&lt;template&gt;</span>
+  &lt;p&gt;Count: <span class="code-blue"><span class="literal-brace">{</span><span class="literal-brace">{</span> count <span class="literal-brace">}</span><span class="literal-brace">}</span></span>&lt;/p&gt;
+  &lt;button @click=<span class="code-red">"increment"</span>&gt;
+    Add one
+  &lt;/button&gt;
+<span class="code-muted">&lt;/template&gt;</span>
+
+<span class="code-muted">&lt;script setup&gt;</span>
+import { signal } from <span class="code-green">'basedom'</span>;
+const [count, setCount] = signal(0);
+function increment() {
+  setCount(value =&gt; value + 1);
+}
+<span class="code-muted">&lt;/script&gt;</span></code></pre>
+            <div class="hero-code-note"><span class="pulse-dot"></span> The button changes the existing text node.</div>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#overview"><span aria-hidden="true">↓</span> Explore the docs</a>
+      </section>
+
+      <section class="intro-band" id="overview">
+        <div class="intro-inner">
+          <div>
+            <p class="eyebrow eyebrow-light">Meet BaseDOM</p>
+            <h2>Keep the browser’s DOM<br>at the center of your UI.</h2>
+          </div>
+          <p>BaseDOM is a JavaScript UI library for building browser apps from HTML component files. A component’s setup runs once. Its reactive bindings subscribe to signals and write directly to the real nodes they describe—without creating or diffing a virtual tree.</p>
+        </div>
+      </section>
+
+      <div class="docs-layout">
+        <aside class="sidebar" aria-label="Documentation sections">
+          <p class="sidebar-title">DOCUMENTATION</p>
+          <nav class="side-nav">
+            <a class="active" href="#overview">What is BaseDOM?</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#start">Get started</a>
+            <a href="#first-component">Your first component</a>
+            <a href="#signals">Signals and state</a>
+            <a href="#templates">Template directives</a>
+            <a href="#components">Components</a>
+            <a href="#routing">Routing and data</a>
+            <a href="#server-html">Server HTML</a>
+            <a href="#examples">Examples</a>
+            <a href="#reference">API reference</a>
+            <a href="#boundaries">Boundaries</a>
+          </nav>
+          <div class="sidebar-card">
+            <span class="sidebar-card-icon" aria-hidden="true">✳</span>
+            <p>Prefer learning by building?</p>
+            <a href="#examples">Explore the todo app <span aria-hidden="true">↗</span></a>
+          </div>
+        </aside>
+
+        <article class="docs-content">
+          <section class="doc-section" id="how-it-works">
+            <p class="eyebrow">The BaseDOM model</p>
+            <h2>Write the structure. Connect the values.</h2>
+            <p>Put markup, setup code, and optional scoped styles together in an <code>.html</code> component. In setup, create signals and functions. In the template, refer to those names with text interpolation, event handlers, and bindings.</p>
+            <div class="flow-diagram" aria-label="A signal update flows directly to the DOM node that reads it">
+              <div class="flow-card"><span class="flow-kicker">01 · STATE</span><strong>signal(0)</strong><small>A value and its setter</small></div>
+              <span class="flow-arrow" aria-hidden="true">→</span>
+              <div class="flow-card"><span class="flow-kicker">02 · TEMPLATE</span><strong><span class="literal-brace">{</span><span class="literal-brace">{</span> count <span class="literal-brace">}</span><span class="literal-brace">}</span></strong><small>A text node subscribes</small></div>
+              <span class="flow-arrow" aria-hidden="true">→</span>
+              <div class="flow-card flow-card-accent"><span class="flow-kicker">03 · BROWSER</span><strong>Count: 1</strong><small>The existing DOM updates</small></div>
+            </div>
+            <div class="live-demo" id="signal-demo">
+              <div class="live-demo-copy">
+                <p class="live-demo-label"><span class="pulse-dot"></span> LIVE SIGNAL DEMO</p>
+                <h3>Change a value. Watch its DOM bindings update.</h3>
+                <label class="demo-input-label">Your message
+                  <input type="text" x-model="demoMessage" aria-label="Edit the live demo message">
+                </label>
+                <p class="demo-echo" aria-live="polite">{{ demoMessage }}</p>
+              </div>
+              <div class="live-counter">
+                <span class="flow-kicker">SIGNAL VALUE</span>
+                <strong>{{ demoCount }}</strong>
+                <span class="demo-double">Computed double: {{ doubledCount }}</span>
+                <div class="demo-actions">
+                  <button type="button" @click="incrementDemo">Increment</button>
+                  <button type="button" class="demo-reset" @click="resetDemo">Reset</button>
+                </div>
+              </div>
+            </div>
+            <p class="fine-print">There is no JSX runtime or virtual DOM patch step. BaseDOM’s expressions are a deliberately small language, not arbitrary JavaScript evaluated from a string.</p>
+          </section>
+
+          <section class="doc-section" id="start">
+            <p class="eyebrow">01 · Get started</p>
+            <h2>Start without a build step.</h2>
+            <p>Create an HTML entry, map the BaseDOM browser modules, and load your first component with <code>loadComponent()</code>. The <a href="./guides/getting-started.html">getting-started guide</a> walks through a complete four-file app. You can also use the optional generator below if you want a Vite project.</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>main.js · browser module</span><span class="code-language">JAVASCRIPT</span></div>
+              <pre><code>import { loadComponent, mount } from 'basedom';
+
+const Counter = await loadComponent(
+  new URL('./Counter.html', import.meta.url).href
+);
+mount(Counter, '#app');</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy no-build quickstart">Copy</button>
+            </div>
+            <p>Map the BaseDOM package in an import map before this module runs, and serve the files over HTTP. See the <a href="./guides/getting-started.html">complete no-build quickstart</a> for the HTML and component files. If you prefer a ready-made Vite project, run <code>npm create basedom my-app</code>, then install dependencies and run its development server. The optional Vite plugin can also be added to an existing project:</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>vite.config.js</span><span class="code-language">JAVASCRIPT</span></div>
+              <pre><code>import { defineConfig } from 'vite';
+import { basedom } from 'basedom/vite';
+
+export default defineConfig({
+  plugins: [basedom()]
+});</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy Vite configuration">Copy</button>
+            </div>
+            <div class="note note-blue"><span class="note-icon" aria-hidden="true">i</span><p><strong>Vite is optional.</strong> The runtime can load a component directly in a browser module. Vite adds compilation for inline setup scripts, a development server, and hot updates.</p></div>
+          </section>
+
+          <section class="doc-section" id="first-component">
+            <p class="eyebrow">02 · Your first component</p>
+            <h2>One file, three familiar parts.</h2>
+            <p>A BaseDOM Single File Component (SFC) has an optional <code>&lt;template&gt;</code>, <code>&lt;script setup&gt;</code>, and <code>&lt;style&gt;</code>. Setup runs once per component instance; its returned or declared names become available to the template.</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>Counter.html</span><span class="code-language">HTML</span></div>
+              <pre><code>&lt;template&gt;
+  &lt;section class="counter"&gt;
+    &lt;p&gt;Count: <span class="literal-brace">{</span><span class="literal-brace">{</span> count <span class="literal-brace">}</span><span class="literal-brace">}</span>&lt;/p&gt;
+    &lt;button type="button" @click="increment"&gt;Add&lt;/button&gt;
+  &lt;/section&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { signal } from 'basedom';
+
+const [count, setCount] = signal(0);
+function increment() {
+  setCount(value =&gt; value + 1);
+}
+&lt;/script&gt;
+
+&lt;style&gt;
+.counter { display: grid; gap: 0.75rem; }
+&lt;/style&gt;</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy counter component">Copy</button>
+            </div>
+            <p>Import the HTML component and mount it into a page element:</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>main.js</span><span class="code-language">JAVASCRIPT</span></div>
+              <pre><code>import Counter from './Counter.html';
+import { mount } from 'basedom/components.js';
+
+mount(Counter, '#app');</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy mount example">Copy</button>
+            </div>
+            <p>With Vite, the plugin compiles HTML imports. For a browser module workflow without a build step, load the component at runtime and mount it:</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>main.js · browser module</span><span class="code-language">JAVASCRIPT</span></div>
+              <pre><code>import { loadComponent, mount } from 'basedom';
+
+const Counter = await loadComponent(
+  new URL('./Counter.html', import.meta.url).href
+);
+mount(Counter, '#app');</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy no-build loader example">Copy</button>
+            </div>
+            <p>This site uses an import map to resolve BaseDOM’s browser modules from the GitHub repository source. It lets the browser load the package’s raw ES modules directly, with no bundling step:</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>index.html · import map</span><span class="code-language">HTML</span></div>
+              <pre><code>&lt;script type="importmap"&gt;
+{
+  "imports": {
+    "basedom": "https://raw.githack.com/Named666/BaseDOM/master/index.js",
+    "basedom/fetch": "https://raw.githack.com/Named666/BaseDOM/master/fetch-directives.js",
+    "basedom/virtual": "https://raw.githack.com/Named666/BaseDOM/master/virtual.js",
+    "@tanstack/virtual-core": "https://esm.sh/@tanstack/virtual-core@3.19.17",
+    "basedom/": "https://raw.githack.com/Named666/BaseDOM/master/"
+  }
+}
+&lt;/script&gt;</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy BaseDOM import map">Copy</button>
+            </div>
+            <p>A separate same-directory setup module can be referenced with <code>&lt;script setup src="./counter-setup.js"&gt;</code>; see the repository’s <a href="https://raw.githubusercontent.com/Named666/BaseDOM/master/examples/no-build/app.js" target="_blank" rel="noreferrer">no-build example</a>. Each playground also links to its component and setup source.</p>
+          </section>
+
+          <section class="doc-section" id="signals">
+            <p class="eyebrow">03 · Signals and state</p>
+            <h2>Read a signal. Update a signal.</h2>
+            <p>A signal is a getter and a setter. Calling the getter tracks a reactive read. Calling the setter publishes a new value; only dependent bindings and computations need to run again.</p>
+            <div class="split-cards">
+              <div class="mini-card"><span class="mini-card-label">READ</span><code>count()</code><p>Call the getter in JavaScript to read the current value.</p></div>
+              <div class="mini-card"><span class="mini-card-label">WRITE</span><code>setCount(n =&gt; n + 1)</code><p>Pass a value or an updater that receives the previous value.</p></div>
+            </div>
+            <div class="code-card">
+              <div class="code-card-head"><span>Computed values and effects</span><span class="code-language">JAVASCRIPT</span></div>
+              <pre><code>import { signal, computed, effect } from 'basedom';
+
+const [price, setPrice] = signal(12);
+const [quantity, setQuantity] = signal(2);
+const total = computed(() =&gt; price() * quantity());
+
+const stop = effect(() =&gt; {
+  console.log('Total:', total());
+});
+
+setQuantity(3); // The effect sees the new total.
+stop();         // Dispose the effect when it is no longer needed.</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy computed signal example">Copy</button>
+            </div>
+            <p>For state shared by multiple screens, export signals from a normal JavaScript module and import that module where needed. Use <code>batch()</code> to group writes, or <code>watch()</code> when a source change should run a callback with cleanup.</p>
+          </section>
+
+          <section class="doc-section" id="templates">
+            <p class="eyebrow">04 · Template directives</p>
+            <h2>Let markup express behavior.</h2>
+            <p>Bindings are attached to the element that uses them. They respond to signal reads and clean up with their owner.</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>Todo rows and an editable draft</span><span class="code-language">HTML</span></div>
+              <pre><code>&lt;form @submit="addTodo"&gt;
+  &lt;input x-model="draft" placeholder="A thing to do"&gt;
+  &lt;button type="submit"&gt;Add&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;p x-if="!todos.length"&gt;You’re all caught up.&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li x-for="todo in todos" x-key="todo.id"&gt;
+    &lt;label&gt;
+      &lt;input type="checkbox" :checked="todo.done"
+             @change="toggle(todo.id)"&gt;
+      <span class="literal-brace">{</span><span class="literal-brace">{</span> todo.title <span class="literal-brace">}</span><span class="literal-brace">}</span>
+    &lt;/label&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy list template">Copy</button>
+            </div>
+            <div class="reference-table-wrap">
+              <table class="reference-table">
+                <thead><tr><th>Syntax</th><th>Purpose</th><th>Example</th></tr></thead>
+                <tbody>
+                  <tr><td><code><span class="literal-brace">{</span><span class="literal-brace">{</span> value <span class="literal-brace">}</span><span class="literal-brace">}</span></code></td><td>Write reactive text.</td><td><code>&lt;h1&gt;<span class="literal-brace">{</span><span class="literal-brace">{</span> title <span class="literal-brace">}</span><span class="literal-brace">}</span>&lt;/h1&gt;</code></td></tr>
+                  <tr><td><code>@event</code></td><td>Call a handler with the DOM event.</td><td><code>@click="save"</code></td></tr>
+                  <tr><td><code>:attribute</code></td><td>Bind an attribute or property.</td><td><code>:disabled="busy"</code></td></tr>
+                  <tr><td><code>x-if / x-else</code></td><td>Conditionally insert an element.</td><td><code>&lt;p x-if="ready"&gt;Ready&lt;/p&gt;</code></td></tr>
+                  <tr><td><code>x-show</code></td><td>Toggle visibility with <code>display</code>.</td><td><code>x-show="menuOpen"</code></td></tr>
+                  <tr><td><code>x-for / x-key</code></td><td>Render a list and keep stable row nodes.</td><td><code>x-key="item.id"</code></td></tr>
+                  <tr><td><code>x-model</code></td><td>Connect a supported form control to a signal.</td><td><code>x-model="draft"</code></td></tr>
+                  <tr><td><code>x-ref</code></td><td>Keep a reference to an element.</td><td><code>x-ref="searchInput"</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>For lists that can reorder, use a unique stable <code>x-key</code>. Event modifiers such as <code>.prevent</code> are not supported; call <code>event.preventDefault()</code> in your handler.</p>
+          </section>
+
+          <section class="doc-section" id="components">
+            <p class="eyebrow">05 · Reusable components</p>
+            <h2>Compose HTML files like custom elements.</h2>
+            <p>An imported component can receive live props, emit named events, and provide named slots. For example, a <code>todo-item.html</code> file is used as the <code>&lt;todo-item&gt;</code> tag by the Vite plugin.</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>Parent component</span><span class="code-language">HTML</span></div>
+              <pre><code>&lt;script setup&gt;
+import './todo-item.html';
+function removeTodo(id) { /* update the todo list */ }
+&lt;/script&gt;
+
+&lt;todo-item :id="todo.id" :title="todo.title"
+           @remove="removeTodo"&gt;
+  &lt;a x-slot="meta" :href="'/todo/' + todo.id" x-link&gt;
+    Open details
+  &lt;/a&gt;
+&lt;/todo-item&gt;</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy component composition example">Copy</button>
+            </div>
+            <div class="note note-red"><span class="note-icon" aria-hidden="true">↳</span><p><strong>Props are getters.</strong> In the child, call <code>props.title()</code> to read the current value. Keeping the getter in the template keeps it live when the parent changes the prop. <code>emit('remove', id)</code> calls the parent’s matching handler.</p></div>
+            <p>Use <code>provide(key, value)</code> and <code>inject(key)</code> for values shared through a component tree. Pass a signal when descendants need to observe later updates.</p>
+          </section>
+
+          <section class="doc-section" id="routing">
+            <p class="eyebrow">06 · Routing and async data</p>
+            <h2>Keep layouts mounted as screens change.</h2>
+            <p>The router matches paths, renders child screens into an <code>x-outlet</code>, and intercepts links marked with <code>x-link</code>. A route can lazy-load its component or load data before the screen mounts.</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>main.js</span><span class="code-language">JAVASCRIPT</span></div>
+              <pre><code>import Layout from './screens/layout.html';
+import Home from './screens/home.html';
+import { defineRoute, lazy, startApp } from 'basedom';
+
+defineRoute({
+  path: '/',
+  component: Layout,
+  children: [
+    { path: '', component: Home },
+    {
+      path: 'todo/:id',
+      component: lazy(() =&gt; import('./screens/detail.html')),
+      load({ params, signal }) {
+        return fetch(`/api/todos/${params.id}`, { signal })
+          .then(response =&gt; response.json());
+      }
+    }
+  ]
+});
+
+startApp('#app');</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy routing example">Copy</button>
+            </div>
+            <p>The layout keeps its state while a child route changes. Put <code>x-outlet</code> on the element that receives the screen. Route data is available as <code>routeData</code>; a newer navigation aborts the previous load through its <code>signal</code>.</p>
+            <div class="code-card code-card-compact">
+              <div class="code-card-head"><span>Inside a layout</span><span class="code-language">HTML</span></div>
+              <pre><code>&lt;nav&gt;&lt;a href="/" x-link&gt;Home&lt;/a&gt;&lt;/nav&gt;
+&lt;main x-boundary="This page failed." x-outlet&gt;&lt;/main&gt;</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy layout markup">Copy</button>
+            </div>
+            <p>For data requested by a mounted screen, <code>createResource(source, fetcher)</code> exposes <code>value</code>, <code>loading</code>, <code>error</code>, and <code>refetch()</code>. Its fetcher receives an abort signal when a newer source replaces the current request.</p>
+          </section>
+
+          <section class="doc-section" id="server-html">
+            <p class="eyebrow">07 · Server-driven HTML</p>
+            <h2>Swap a server response into a target.</h2>
+            <p>Import <code>basedom/fetch</code> to enable request directives for server-rendered fragments. Use them for a small interactive area where submitting a form or clicking a button should update part of the page.</p>
+            <div class="code-card">
+              <div class="code-card-head"><span>Fragment request</span><span class="code-language">HTML</span></div>
+              <pre><code>&lt;form x-post="/api/save" x-target="#panel" x-encoding="json"&gt;
+  &lt;input name="title" x-model="title"&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;div id="panel"&gt;Your saved items appear here.&lt;/div&gt;</code></pre>
+              <button class="copy-button" type="button" aria-label="Copy server HTML example">Copy</button>
+            </div>
+            <p>The fetch layer supports <code>x-get</code>, <code>x-post</code>, <code>x-put</code>, <code>x-patch</code>, and <code>x-delete</code>, with controls for target and swap behavior. Scripts and inline event attributes are removed from response fragments before rendering. This is a fragment workflow, not server-side rendering or hydration.</p>
+          </section>
+
+          <section class="doc-section" id="examples">
+            <p class="eyebrow">08 · Learn from complete examples</p>
+            <h2>Try BaseDOM in your browser.</h2>
+            <p>Choose a live playground to try each feature. Every page has runnable controls plus links to its component HTML and setup JavaScript.</p>
+            <div class="example-grid">
+              <a class="example-card" href="./examples/counter.html">
+                <span class="example-number">01 / START HERE</span><span class="example-icon example-icon-blue" aria-hidden="true">↗</span>
+                <h3>Counter playground</h3><p>Increment, reset, adjust the step, and watch a computed value update.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+              <a class="example-card" href="./examples/todo.html">
+                <span class="example-number">02 / BUILD AN APP</span><span class="example-icon example-icon-red" aria-hidden="true">☷</span>
+                <h3>Todo workspace</h3><p>Add, filter, complete, and remove tasks with a keyed list and child component.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+              <a class="example-card" href="./examples/routing.html">
+                <span class="example-number">03 / EXPLORE ROUTING</span><span class="example-icon example-icon-purple" aria-hidden="true">⌘</span>
+                <h3>Nested routing</h3><p>Try hash routes, a persistent layout, a parameterized screen, and preloaded route data.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+              <a class="example-card" href="./examples/forms.html">
+                <span class="example-number">04 / FORMS</span><span class="example-icon example-icon-green" aria-hidden="true">&lt;/&gt;</span>
+                <h3>Reactive form</h3><p>Connect text, radio, select, number, and checkbox controls to live signals.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+              <a class="example-card" href="./examples/async.html">
+                <span class="example-number">05 / ASYNC DATA</span><span class="example-icon example-icon-blue" aria-hidden="true">⇄</span>
+                <h3>Async resources</h3><p>Switch data sources, see loading and error states, and cancel stale requests.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+              <a class="example-card" href="./examples/fetch.html">
+                <span class="example-number">06 / SERVER HTML</span><span class="example-icon example-icon-blue" aria-hidden="true">↔</span>
+                <h3>Fetch and swap</h3><p>Fetch static HTML fragments, append a response, and activate directives in swapped content.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+              <a class="example-card example-card-muted" href="./examples/virtual.html">
+                <span class="example-number">OPTIONAL · LARGE LISTS</span><span class="example-icon example-icon-orange" aria-hidden="true">▤</span>
+                <h3>Virtual lists</h3><p>Scroll a large list while only a window of rows stays mounted. Read the virtual-list guide from the Guides hub.</p><span class="example-arrow">Try it live ↗</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="doc-section" id="reference">
+            <p class="eyebrow">09 · Quick reference</p>
+            <h2>Small building blocks, one library.</h2>
+            <div class="reference-table-wrap">
+              <table class="reference-table api-table">
+                <thead><tr><th>API</th><th>What it gives you</th></tr></thead>
+                <tbody>
+                  <tr><td><code>signal(value)</code></td><td>A reactive getter and setter pair.</td></tr>
+                  <tr><td><code>computed(fn)</code></td><td>A read-only value derived from reactive reads.</td></tr>
+                  <tr><td><code>effect(fn)</code></td><td>A tracked side effect; returns a disposer.</td></tr>
+                  <tr><td><code>watch(source, callback)</code></td><td>Observe a source and register per-run cleanup.</td></tr>
+                  <tr><td><code>batch(fn)</code></td><td>Group signal writes into one update turn.</td></tr>
+                  <tr><td><code>createResource(...)</code></td><td>Reactive async data with loading, error, value, and refetch.</td></tr>
+                  <tr><td><code>defineRoute(config)</code></td><td>Add a path, component, children, and optional loader.</td></tr>
+                  <tr><td><code>navigate(path)</code></td><td>Navigate programmatically and receive a promise.</td></tr>
+                  <tr><td><code>mount(component, target)</code></td><td>Mount a component or node into an element or selector.</td></tr>
+                  <tr><td><code>defineProps / emit</code></td><td>Declare live component props and send named events.</td></tr>
+                  <tr><td><code>provide / inject</code></td><td>Pass values through a component ancestry.</td></tr>
+                  <tr><td><code>createStore / produce</code></td><td>Work with structured reactive state.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>For deeper documentation, see the <a href="./guides/components.html">component guide</a>, <a href="./guides/templates.html">template reference</a>, <a href="./guides/api.html">API reference</a>, and the package’s <a href="https://github.com/Named666/BaseDOM/blob/master/docs/limitations.md">current limitations</a>.</p>
+          </section>
+
+          <section class="doc-section" id="boundaries">
+            <p class="eyebrow">Know the boundaries</p>
+            <h2>Choose BaseDOM for the shape of app it supports.</h2>
+            <p>BaseDOM is aimed at browser interfaces built from HTML components and reactive state. Its template expression language supports common reads, calls, arithmetic, comparisons, boolean logic, ternaries, arrays, and signal assignment. It does not evaluate arbitrary JavaScript in templates.</p>
+            <div class="boundary-grid">
+              <div><span class="boundary-symbol boundary-yes" aria-hidden="true">✓</span><h3>Included</h3><p>Signals, components, forms, lifecycle cleanup, nested routing, async resources, and an optional Vite workflow.</p></div>
+              <div><span class="boundary-symbol boundary-no" aria-hidden="true">—</span><h3>Not included</h3><p>JSX, SSR, hydration, arbitrary JavaScript expressions, or a virtual DOM. There are no event modifiers such as <code>.stop</code>.</p></div>
+            </div>
+            <div class="note note-blue"><span class="note-icon" aria-hidden="true">i</span><p><strong>Keep server content trusted.</strong> Server template rendering strips scripts, inline event handlers, and <code>javascript:</code> URLs, but it is not a general sanitizer for untrusted HTML. Do not pass user-controlled markup to <code>loadComponent()</code> or trusted-HTML APIs.</p></div>
+          </section>
+
+          <section class="next-step">
+            <div class="next-step-mark" aria-hidden="true">&lt; <i>•</i> &gt;</div>
+            <div><p class="eyebrow eyebrow-light">Your next step</p><h2>Make the first change.</h2><p>Create a starter, add a signal, and watch a real element respond.</p></div>
+            <a class="button button-light" href="#start">Get started <span aria-hidden="true">→</span></a>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="#top"><img src="./assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <p>HTML components. Reactive updates. Real DOM.</p>
+      <div class="footer-links"><a href="https://github.com/Named666/BaseDOM" target="_blank" rel="noreferrer">GitHub</a><a href="#start">Get started</a><a href="#reference">API reference</a></div>
+      <small>BaseDOM is open source under the MIT license.</small>
+    </footer>
+</template>
+
+<script setup src="./app-setup.js"></script>

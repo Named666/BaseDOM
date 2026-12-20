@@ -1,0 +1,38 @@
+<template>
+  <div class="playground-page">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Examples navigation">
+        <a href="../index.html">Documentation</a>
+        <a class="current" href="./index.html">Playgrounds</a>
+        <a href="https://github.com/Named666/BaseDOM">GitHub</a>
+      </nav>
+    </header>
+    <main class="playground-main">
+      <a class="crumb-link" href="../index.html">← Documentation</a>
+      <section class="playground-hero">
+        <div>
+          <p class="eyebrow eyebrow-light">BUILD BY TRYING</p>
+          <h1>Interactive examples.</h1>
+          <p>Every card opens a working BaseDOM app. Change values, submit forms, move between routes, and inspect the HTML and setup code beside each demo.</p>
+        </div>
+        <div class="playground-hero-badge"><span class="pulse-dot"></span> Runs in your browser<br><small>No build step required</small></div>
+      </section>
+      <div class="playground-grid">
+        <a class="playground-tile" x-for="item in examples" x-key="item.href" :href="item.href">
+          <div class="playground-tile-top"><span class="playground-tile-icon" :class="item.tone">{{ item.icon }}</span><span class="playground-level">{{ item.level }}</span></div>
+          <h2>{{ item.title }}</h2>
+          <p>{{ item.description }}</p>
+          <div class="playground-tags"><span x-for="tag in item.tags" x-key="tag">{{ tag }}</span></div>
+          <span class="playground-tile-link">Open playground <b aria-hidden="true">→</b></span>
+        </a>
+      </div>
+      <aside class="playground-note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <p>All playgrounds use local demo data. The async page simulates a request in the browser; the server HTML example in the docs needs an API endpoint you provide.</p>
+      </aside>
+    </main>
+    <footer class="playground-footer"><span>BaseDOM · HTML components and real DOM updates</span><a href="../index.html#start">Start building →</a></footer>
+  </div>
+</template>
+<script setup src="./examples-setup.js"></script>

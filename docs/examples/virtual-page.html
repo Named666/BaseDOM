@@ -1,0 +1,32 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav></header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 07 · OPTIONAL ADAPTER</p><h1>Scroll a virtual list.</h1><p>This list has 600 records. Watch how rows enter and leave the DOM as you scroll: the adapter keeps a window around the viewport instead of creating every row at once.</p></section>
+      <div class="demo-columns virtual-columns">
+        <section class="demo-panel virtual-panel" aria-label="Virtual list demo">
+          <div class="virtual-toolbar"><strong>Recent notes</strong><span>{{ posts.length }} records · fixed-height estimate</span></div>
+          <div class="virtual-scroll">
+            <article class="virtual-row" x-virtual="post in posts" x-key="post.id" x-virtual-estimate="76">
+              <span class="virtual-row-number">{{ post.number }}</span>
+              <div><h2>{{ post.title }}</h2><p>{{ post.summary }}</p></div>
+              <span class="virtual-row-tag">{{ post.category }}</span>
+            </article>
+          </div>
+          <p class="virtual-footnote">The scrolling element has a fixed height. Row state belongs outside a virtualized row if it needs to survive unmounting off-screen.</p>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p><h2>Rows mount near the viewport.</h2>
+          <p>The optional adapter uses <code>@tanstack/virtual-core</code>. Stable keys identify rows; a height estimate helps position unmounted items before they are measured.</p>
+          <div class="demo-code"><span>import 'basedom/virtual';</span><span>x-virtual="post in posts"</span><span>x-key="post.id"</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/virtual-setup.js" target="_blank" rel="noreferrer">View list setup ↗</a>
+          <a class="source-link" href="https://github.com/Named666/BaseDOM/blob/master/docs/virtual-lists.md" target="_blank" rel="noreferrer">Read virtual-list details ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Previous example"><a href="./fetch.html">← Previous playground: Fetch and swap</a></nav>
+    </main>
+    <footer class="playground-footer"><span>Virtualization is an optional module.</span><a href="../index.html#examples">Back to all examples →</a></footer>
+  </div>
+</template>
+<script setup src="./virtual-setup.js"></script>

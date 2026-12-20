@@ -1,0 +1,13 @@
+<template>
+  <div class="route-demo-layout">
+    <div class="route-demo-bar"><strong>Studio notes</strong><span>Hash mode · direct links work on static hosting</span></div>
+    <nav class="route-demo-nav" aria-label="Demo routes">
+      <a href="#/" x-link>Overview</a>
+      <a href="#/about" x-link>About</a>
+      <a href="#/profile/ada" x-link>Profile: Ada</a>
+      <a href="#/profile/grace" x-link>Profile: Grace</a>
+    </nav>
+    <main class="route-demo-outlet" x-boundary="This route failed." x-outlet></main>
+  </div>
+</template>
+<script setup src="./routing-layout-setup.js"></script>

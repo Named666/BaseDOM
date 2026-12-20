@@ -1,0 +1,53 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a href="./getting-started.html">Getting started</a><a href="./reactivity.html">Signals and effects</a><a href="./templates.html">Templates and directives</a><a href="./components.html">Components</a><a href="./routing.html">Routing</a><a href="./async.html">Async data</a><a class="is-current" href="./api.html">API reference</a><a href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/index.html">Explore examples →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 07 · REFERENCE</p><h1>API reference</h1><p class="guide-lede">The main package exports reactive primitives, component helpers, routing tools, and controls. Feature modules can be imported from their package subpaths.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#reactivity">Reactivity</a><a href="#components">Components and DOM</a><a href="#routing">Router</a><a href="#stores">Structured state</a><a href="#controls">Control components</a><a href="#modules">Optional modules</a></nav>
+        <section id="reactivity"><h2>Reactivity</h2><div class="reference-table-wrap"><table class="reference-table"><thead><tr><th>Export</th><th>Signature and result</th></tr></thead><tbody>
+          <tr><td><code>signal(value)</code></td><td>Returns <code>[getter, setter]</code>. The setter accepts a value or updater. <code>signal(key, value)</code> persists a value in <code>sessionStorage</code> under that key.</td></tr>
+          <tr><td><code>computed(fn)</code></td><td>Returns a read-only getter derived from tracked reads. It also has <code>dispose()</code>.</td></tr>
+          <tr><td><code>effect(fn)</code></td><td>Runs now and on dependency changes. Returns a disposer function.</td></tr>
+          <tr><td><code>watch(source, callback, options?)</code></td><td>Calls back with next, previous, and <code>onCleanup</code>. Use <code>{ immediate: true }</code> for the first run.</td></tr>
+          <tr><td><code>batch(fn)</code></td><td>Runs grouped signal writes in a batch and returns the callback result.</td></tr>
+          <tr><td><code>untrack(fn)</code></td><td>Runs a callback without collecting its reads as dependencies.</td></tr>
+          <tr><td><code>onCleanup(fn)</code></td><td>Registers cleanup with the current owner and returns the cleanup function.</td></tr>
+        </tbody></table></div></section>
+        <section id="components"><h2>Components and DOM</h2><div class="reference-table-wrap"><table class="reference-table"><thead><tr><th>Export</th><th>Purpose</th></tr></thead><tbody>
+          <tr><td><code>defineSfc({ template, styles, setup })</code></td><td>Define a component from HTML text and a setup function.</td></tr>
+          <tr><td><code>defineProps(schema?)</code></td><td>Declare component props. Each returned prop is a live getter.</td></tr>
+          <tr><td><code>registerComponent(name, component)</code></td><td>Register a component function under a tag name for use in templates. Await it when loading the component from a URL.</td></tr>
+          <tr><td><code>emit(name, payload?)</code></td><td>Call a parent listener for a named component event.</td></tr>
+          <tr><td><code>provide(key, value)</code></td><td>Store a value for descendants in the component tree.</td></tr>
+          <tr><td><code>inject(key, fallback?)</code></td><td>Read a provided value or return the fallback.</td></tr>
+          <tr><td><code>loadComponent(url, options?)</code></td><td>Fetch and parse a trusted HTML SFC. Inline setup is executed.</td></tr>
+          <tr><td><code>mount(component, target)</code></td><td>Mount a component or node into an element or selector.</td></tr>
+          <tr><td><code>unmount(target)</code></td><td>Remove a mounted component and dispose its owner.</td></tr>
+          <tr><td><code>renderServerTemplate(html, context?)</code></td><td>Render a server fragment with scripts and inline handlers removed.</td></tr>
+          <tr><td><code>onMount / onUnmount / onUpdate</code></td><td>Register lifecycle callbacks during component setup.</td></tr>
+          <tr><td><code>setStyleNonce(nonce)</code></td><td>Copy a CSP nonce to generated scoped style tags.</td></tr>
+        </tbody></table></div></section>
+        <section id="routing"><h2>Router</h2><div class="reference-table-wrap"><table class="reference-table"><thead><tr><th>Export</th><th>Purpose</th></tr></thead><tbody>
+          <tr><td><code>defineRoute(config)</code></td><td>Add a route with a path, component, children, loader, metadata, and guards.</td></tr>
+          <tr><td><code>lazy(loader)</code></td><td>Wrap a route component loader for on-demand loading.</td></tr>
+          <tr><td><code>initialize(selector?)</code></td><td>Set the root element used by the router. Defaults to <code>#app</code>.</td></tr>
+          <tr><td><code>startRouter(options?)</code></td><td>Start navigation in <code>history</code> or <code>hash</code> mode.</td></tr>
+          <tr><td><code>startApp(selector?)</code></td><td>Initialize the root, start the router, and navigate to the current browser route.</td></tr>
+          <tr><td><code>navigate(path, options?)</code></td><td>Navigate to a path. Supports replace and popstate options; returns a promise.</td></tr>
+        </tbody></table></div></section>
+        <section id="stores"><h2>Structured state</h2><div class="reference-table-wrap"><table class="reference-table"><thead><tr><th>Export</th><th>Purpose</th></tr></thead><tbody>
+          <tr><td><code>createStore(value)</code></td><td>Create a reactive store for nested state.</td></tr>
+          <tr><td><code>produce(store, recipe)</code></td><td>Apply an immutable-style recipe to structured store data.</td></tr>
+          <tr><td><code>reconcile(value)</code></td><td>Reconcile a new value into a store while retaining matching structure.</td></tr>
+          <tr><td><code>readonly(value)</code></td><td>Return a read-only view of a store value.</td></tr>
+          <tr><td><code>toRaw(value)</code></td><td>Get the underlying non-proxy value.</td></tr>
+        </tbody></table></div></section>
+        <section id="controls"><h2>Control components</h2><p>The package exports <code>Show</code>, <code>For</code>, <code>Index</code>, <code>Switch</code>, <code>Match</code>, <code>Dynamic</code>, <code>Portal</code>, <code>ErrorBoundary</code>, and <code>Suspense</code>. These can be used where imperative component composition is a better fit than a template directive.</p></section>
+        <section id="modules"><h2>Optional modules and types</h2><p>The Vite integration is imported from <code>basedom/vite</code>. Fetch directives can be enabled with <code>basedom/fetch</code>. Virtual lists are an optional adapter from <code>basedom/virtual</code>.</p><p>Type declarations are in <code>index.d.ts</code>. The type surface covers the core JavaScript API; it does not type-check expressions inside HTML templates.</p><div class="guide-callout"><strong>Check the current contract:</strong> see the package <a href="https://github.com/Named666/BaseDOM/blob/master/docs/limitations.md">limitations guide</a> for what is tested and what remains outside the supported surface.</div></section>
+        <nav class="guide-next"><a href="./index.html">Back to all developer guides →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,36 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a href="./getting-started.html">Getting started</a><a class="is-current" href="./reactivity.html">Signals and effects</a><a href="./templates.html">Templates and directives</a><a href="./components.html">Components</a><a href="./routing.html">Routing</a><a href="./async.html">Async data</a><a href="./api.html">API reference</a><a href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/counter.html">Try the counter →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 02 · STATE</p><h1>Signals and effects</h1><p class="guide-lede">BaseDOM’s reactive model is small: a getter tracks reads, a setter publishes changes, and computations subscribe to only the values they use.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#signal">Create and update a signal</a><a href="#computed">Derived values</a><a href="#effect">Effects and cleanup</a><a href="#watch">Watching a source</a><a href="#stores">Shared and structured state</a></nav>
+        <section id="signal"><h2>Create and update a signal</h2><p><code>signal(initialValue)</code> returns a getter and setter. Call the getter to read the current value. Call the setter with a new value or an updater.</p><div class="code-card"><div class="code-card-head"><span>Counter setup</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { signal } from 'basedom';
+
+const [count, setCount] = signal(0);
+
+function increment() {
+  setCount(previous =&gt; previous + 1);
+}</code></pre><button class="copy-button" type="button">Copy</button></div><p>A functional setter is useful when the next value depends on the previous one. Reads inside a template binding, computed value, or effect become reactive dependencies.</p></section>
+        <section id="computed"><h2>Derive values with computed</h2><p>Use <code>computed(fn)</code> for a value that can be calculated from other signals. It is read-only and updates when a dependency changes.</p><div class="code-card"><div class="code-card-head"><span>Derived total</span><span class="code-language">JAVASCRIPT</span></div><pre><code>const [price, setPrice] = signal(12);
+const [quantity, setQuantity] = signal(2);
+const total = computed(() =&gt; price() * quantity());
+
+console.log(total()); // 24</code></pre><button class="copy-button" type="button">Copy</button></div><p>Prefer a computed value when something can be derived. Keeping one source of truth avoids extra writes and makes dependency flow easier to follow.</p></section>
+        <section id="effect"><h2>Effects and cleanup</h2><p><code>effect(fn)</code> runs immediately, tracks signal reads, and reruns when one of those reads changes. It returns a disposer.</p><div class="code-card"><div class="code-card-head"><span>Effect with a disposer</span><span class="code-language">JAVASCRIPT</span></div><pre><code>const stop = effect(() =&gt; {
+  document.title = `Count: ${count()}`;
+});
+
+stop();</code></pre><button class="copy-button" type="button">Copy</button></div><p>Effects created while a component is setting up are owned by that component and disposed on unmount. Use <code>onCleanup(fn)</code> inside reactive work to release timers, listeners, or requests.</p><div class="guide-callout"><strong>Keep effects at the edges.</strong> Use them for DOM APIs and other side effects. Use a computed value for derived state and a signal setter in an event handler for user actions.</div></section>
+        <section id="watch"><h2>Watch a specific source</h2><p><code>watch(source, callback, options)</code> gives you the next and previous values and a cleanup registration for each run.</p><div class="code-card"><div class="code-card-head"><span>Abort stale work</span><span class="code-language">JAVASCRIPT</span></div><pre><code>const stop = watch(() =&gt; query(), (next, previous, onCleanup) =&gt; {
+  const controller = new AbortController();
+  onCleanup(() =&gt; controller.abort());
+  search(next, { signal: controller.signal });
+}, { immediate: true });</code></pre><button class="copy-button" type="button">Copy</button></div><p>The previous cleanup runs before the watcher runs again and when it stops. Pass <code>{ immediate: true }</code> when the callback should run for the initial source value too.</p></section>
+        <section id="stores"><h2>Share state or model structured data</h2><p>For state shared by screens, export signals from a module and import them wherever needed. Modules are shared by the browser’s module cache, so the same signal instance is reused.</p><p>For nested objects and arrays, the package also exports <code>createStore</code>, <code>produce</code>, and <code>reconcile</code>. Use these when mutating structured data reads more clearly than replacing a whole signal value.</p><p><code>batch(fn)</code> groups related signal writes. <code>untrack(fn)</code> reads values without adding dependencies to the current effect or computation.</p><div class="guide-callout"><strong>Try it:</strong> increment and change the step in the <a href="../examples/counter.html">counter playground</a>. Then inspect the matching <a href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/counter-setup.js">setup file</a>.</div></section>
+        <nav class="guide-next"><a href="./templates.html">Next guide: Templates and directives →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

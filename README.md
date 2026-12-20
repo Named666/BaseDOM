@@ -1,268 +1,143 @@
-# BaseDOM
+<p align="center">
+  <img src="docs/assets/basedom-logo.svg" alt="BaseDOM" width="520">
+</p>
 
-Real-DOM HTML components. A screen is one `.html` file. Signals write the nodes you authored. There is no virtual DOM, no JSX, and no runtime dependency.
+<h1 align="center">Build interfaces from HTML.</h1>
 
-## Create an app
+<p align="center">
+  A small reactive UI library for browser apps. Signals connect your state to the real DOM, and a build step is optional.
+</p>
 
-```bash
-npm create basedom my-app
-```
+<p align="center">
+  <a href="docs/index.html">Documentation</a> ·
+  <a href="docs/guides/index.html">Developer guides</a> ·
+  <a href="docs/examples/index.html">Interactive examples</a> ·
+  <a href="docs/limitations.md">Current limits</a>
+</p>
 
-`npm create basedom` runs `basedom create`. The same command is `npx basedom create my-app`. Then:
+BaseDOM is for developers who like writing HTML and want a direct way to make it reactive. A component lives in an `.html` file. Its setup creates signals and event handlers; bindings update the text, attributes, and elements that depend on those values.
 
-```bash
-cd my-app
-npm install
-npm run dev
-```
+There is no JSX or virtual DOM. The component setup runs once, and its reactive bindings update the existing DOM. You can load components with native browser modules and an import map, or use the optional Vite plugin for compilation and hot updates.
 
-That starts Vite with one counter component. The rest of this page is how you grow it into a small app: a list, filters, a route with a param, an async page, a form, and a child component. The finished version is `examples/todo`.
+## What you can build
 
-## One component
+- **Reactive interfaces:** `signal`, `computed`, `effect`, `watch`, batching, and async resources.
+- **HTML components:** templates, optional scoped styles, live props, emitted events, slots, and component-tree context.
+- **Template behavior:** `{{ value }}`, `@click`, `:attribute`, `x-model`, `x-if`, `x-else`, `x-show`, and keyed `x-for` lists.
+- **Client-side navigation:** nested routes, layouts and outlets, route parameters, lazy screens, loaders, guards, and hash mode for static hosts.
+- **Optional modules:** fetch-and-swap directives and a virtual-list adapter. Import them only in apps that use them.
 
-```html
-<template>
-  <p>{{ count }} <button type="button" @click="increment">Add</button></p>
-</template>
-<script setup>
-import { signal } from 'basedom';
-const [count, setCount] = signal(0);
-function increment() { setCount((value) => value + 1); }
-</script>
-```
+BaseDOM keeps its template expression language intentionally small. Put complex JavaScript in a setup module and return a function or computed value for the template to use.
 
-`setup` runs once. The names it declares are the template's scope. `{{ count }}` reads the signal. `@click` calls the function with the event. `:checked` and other `:attr` bindings write the DOM when the value changes.
+For lists that can reorder, give each row a unique, stable `x-key` so BaseDOM can keep the right DOM node with each item.
 
-Scoped CSS applies to the component's elements and skips slotted content. A rule for the root element uses `&`, because other selectors are prefixed as descendants:
+## Get started without a build step
 
-```css
-& { max-width: 36rem; margin: 2rem auto; }
-header { display: flex; }
-```
+The browser needs an HTTP server and an import map to load package modules. Start a static server in your app folder; for example, `py -m http.server 8000` on Windows or `python3 -m http.server 8000` on macOS and Linux. Then open `http://localhost:8000`.
 
-`x-model` on a text, checkbox, radio, select, or number control reads and writes a signal. Return both halves (`draft` and `setDraft`) from setup. An empty string is not a number; a number input stores `null` until it parses.
+Add an import map to `index.html`. The root entry loads BaseDOM, and the trailing slash maps its internal modules:
 
 ```html
-<input x-model="draft">
-<p class="error">{{ error }}</p>
-```
-
-```js
-const [draft, setDraft] = signal('');
-const [error, setError] = signal('');
-function add(event) {
-  event.preventDefault();
-  if (!draft().trim()) {
-    setError('Title is required.');
-    return;
+<script type="importmap">
+{
+  "imports": {
+    "basedom": "https://raw.githack.com/Named666/BaseDOM/master/index.js",
+    "basedom/": "https://raw.githack.com/Named666/BaseDOM/master/"
   }
-  setError('');
 }
-```
-
-## Equivalence
-
-| Vue / Solid / HTMX | BaseDOM |
-| --- | --- |
-| `v-text` / text interpolation | `x-text` and `{{ name }}` |
-| `v-html` | `x-html` (sanitized like a server template; directives inside it do not run) |
-| `v-cloak` | `x-cloak` (removed on mount) |
-| `v-once` | `x-once` |
-| `v-pre` | `x-pre` |
-| `v-memo` | `x-memo` |
-| `v-if` / `v-else` / `v-show` / `v-for` | `x-if` / `x-else` / `x-show` / `x-for` |
-| `v-on` / `@` modifiers | `@click.prevent.stop.self.once` and key modifiers such as `.enter` |
-| `v-model` / `model` | `x-model`, `.lazy` `.number` `.trim`, and `x-model:name` on a component |
-| `:class` / `:style` object | the same object and array syntax |
-| `v-bind` object / dynamic arg | `x-bind="attrs"` and `:[name]` / `@[event]` |
-| `<Teleport>` / `Portal` | `x-teleport` and `Portal` |
-| `<Transition>` | `x-transition` on `x-if` (enter classes) |
-| `<component :is>` / `Dynamic` | `x-component :is` and `Dynamic` |
-| `defineExpose` | `defineExpose` plus `x-ref` |
-| `createStore` / `produce` | `createStore` / `produce` / `reconcile` |
-| `Show` / `For` / `Switch` / `Suspense` | the same names from `basedom` |
-| `hx-get` / `hx-post` | `x-get` / `x-post` (included by the compiler only when the template uses them) |
-
-## Directives
-
-These are the directives in the screen runtime. `{{ name }}` writes text. `:attr` and `x-bind:attr` write an attribute. `:class` and `:style` do the same for those two attributes. A class or style value that is an object is applied as a map (`{ ready: true }` turns on the `ready` class). Template expressions do not include object literals, so a map is passed from JavaScript.
-
-| Directive | What it does |
-| --- | --- |
-| `x-if` / `x-else` | Keep or drop the element |
-| `x-for` / `x-key` | Repeat an element. `x-key` keeps the same DOM node for a row |
-| `x-show` | Sets `display` to `none` while the value is false |
-| `x-on:click` / `@click` | DOM listener on an element. The handler receives the event |
-| `x-bind:src` / `:src` | Attribute binding |
-| `x-model` | Reads and writes a signal on a text, checkbox, radio, select, or number control |
-| `x-ref` | Stores the element on the context under that name |
-| `x-mount` / `x-unmount` / `x-update` | Lifecycle hooks |
-| `x-slot` / `slot` | Named slot content and the slot outlet |
-
-`@name` on a component tag is `emit`, not a DOM listener. `@click` on an element inside the template is the DOM listener. There is no `.prevent` or `.stop` modifier. Call `event.preventDefault()` in the handler. `x-text`, `x-html`, `x-cloak`, `x-once`, and `x-transition` are not part of this set. Server HTML goes through the fetch swap below, which strips scripts instead of interpreting `x-html`.
-
-`x-if`, `x-else`, `x-show`, and `x-for` are the control flow. A list that can reorder needs `x-key`:
-
-```html
-<li x-for="todo in visible" x-key="todo.id">{{ todo.title }}</li>
-```
-
-Shared state is a module of signals. Import it from any screen. There is no separate store.
-
-## A child component
-
-The file name is the tag. `todo-item.html` is `<todo-item>`. Import the file from the parent. You do not register it yourself.
-
-```html
-<todo-item :title="todo.title" :done="todo.done" @remove="onRemove">
-  <a x-slot="meta" :href="'/todo/' + todo.id" x-link>Open</a>
-</todo-item>
-```
-
-In the child, `defineProps` returns a getter per prop. Call it (`title()`) when the template or a later read should see updates. Calling it once stores a snapshot.
-
-```html
-<script setup>
-import { defineProps, emit } from 'basedom';
-const props = defineProps({
-  id: { required: true },
-  title: { required: true },
-  done: { default: false }
-});
-const title = props.title;
-function remove() { emit('remove', props.id()); }
 </script>
-<template>
-  <article>
-    <span>{{ title }}</span>
-    <slot name="meta"></slot>
-    <button type="button" @click="remove">Remove</button>
-  </article>
-</template>
+<script type="module" src="./main.js"></script>
 ```
 
-`emit('remove', id)` calls the parent's `@remove` with that value. It is not a DOM event. A missing required prop warns `BD1004`.
-
-`provide(key, value)` and `inject(key)` walk the component tree. Pass a signal through if the child should see later updates. A missing key throws `BD1006` unless you pass a default.
-
-## Routes
+Use `loadComponent()` to load an HTML component and `mount()` to place it in the page:
 
 ```js
-import Layout from './screens/layout.html';
-import List from './screens/list.html';
-import { defineRoute, lazy, startRouter, initialize, navigate } from 'basedom';
-
-defineRoute({
-  path: '/',
-  component: Layout,
-  children: [
-    { path: '', component: List },
-    { path: 'active', component: List },
-    { path: 'todo/:id', component: lazy(() => import('./screens/detail.html')),
-      load({ params, signal }) {
-        return fetch('/api/todos/' + params.id, { signal }).then((response) => response.json());
-      }
-    }
-  ]
-});
-
-initialize('#app');
-startRouter();
-navigate(location.pathname + location.search);
-```
-
-`startApp('#app')` does those three steps for you. Define the routes first. The default root is `#app`. It does not put `signal` on `window`. A screen that never imports it, including the counter, does not ship it.
-
-```js
-import { defineRoute, startApp } from 'basedom';
-
-defineRoute({ path: '/', component: Home });
-startApp();
-```
-
-`navigate` returns a promise. Leave it unawaited at the top of the file. Vite's default build target rejects top-level await.
-
-The layout keeps `x-outlet`. A child route renders there and the layout stays mounted.
-
-```html
-<main x-boundary="This page failed." x-outlet></main>
-```
-
-Put `x-link` on anchors that should navigate in the page. Other links behave normally.
-
-`:id` is `props.params.id` in the screen. `load` runs before the screen mounts. The screen reads `routeData`. A newer navigation aborts `signal` and drops the old result. The outlet shows `Loading…` and, on failure, the error. An unknown path renders 404 inside the layout.
-
-`startRouter({ mode: 'hash' })` uses the hash when the server cannot fall back to `index.html`. The default is history mode, which Vite already supports.
-
-A filter is a route param, not `location.pathname`. The address bar updates after the screen renders, so setup still sees the previous URL. `props.params.filter` is the navigation that is rendering now.
-
-```js
-{ path: 'todo/:id', component: Detail },
-{ path: '', component: List },
-{ path: ':filter', component: List }
-```
-
-```js
-const name = props.params.filter;
-const filter = name === 'active' ? 'Active' : name === 'done' ? 'Done' : 'All';
-```
-
-Put the more specific `todo/:id` route before `:filter`, because the first match wins. Navigating remounts the list, and the todos live in the shared module, so they survive that remount.
-
-## Async in a screen
-
-`createResource(source, fetcher)` is the in-screen version of `load`. The template reads `resource.value`, `resource.loading`, and `resource.error`. The fetcher receives `{ signal }`. A new source aborts the previous request.
-
-`watch(source, (next, prev, onCleanup) => {}, { immediate })` reruns when the source changes and runs the previous cleanup first.
-
-`x-boundary` catches errors thrown while rendering, and errors thrown by effects. It does not catch event handlers or timers.
-
-## Server-driven HTML
-
-Import the fetch layer when a click or a submit should replace part of the page with HTML from the server. It is not loaded by a screen that never imports it.
-
-```js
-import 'basedom/fetch';
-```
-
-```html
-<button type="button" x-get="/api/note" x-target="#panel" x-indicator="#status">Load</button>
-<form x-post="/api/save" x-target="#panel" x-encoding="json">
-  <input name="title" x-model="title">
-  <button type="submit">Save</button>
-</form>
-<p id="status">Ready</p>
-<div id="panel"></div>
-```
-
-`x-get`, `x-post`, `x-put`, `x-patch`, and `x-delete` are the request. `x-target` is a selector or `this`. `x-swap` is `innerHTML` (the default), `outerHTML`, `textContent`, `beforeend`, `afterbegin`, `beforebegin`, `afterend`, `delete`, or `none`. `x-select` keeps one element from the response. An element in the response with `x-swap-oob` updates somewhere else on the page. `x-indicator` receives the class `x-requesting` while the request is open. The target's `data-fetch-state` is `loading`, `idle`, or `error`.
-
-The response is rendered the same way as `renderServerTemplate`. Scripts, `on*` handlers, and `javascript:` URLs are removed. `{{ name }}`, `@click`, and the other directives inside the fragment run with the component's context. The previous fragment's effects are disposed. A newer request for the same element aborts the one still running, and unmounting the trigger aborts it too. `x-push-url` and `x-replace-url` call `navigate` after a successful swap. `x-inherit` lists attributes a child may copy from an ancestor. Verbs are not copied onto a submit button just because the form has them.
-
-`examples/fetch` is that page. `fetchAndSwap(url, options)` is the same operation without a directive. `installFetch()` registers the directives if you imported `basedom/fetch.js` alone.
-
-## Dev and build
-
-`npm run dev` preserves `signal()` values across edits when you did not add, remove, or rename one. Template and style edits do not rerun setup. A script syntax error is `BD1021` on the Vite overlay. The next good save applies it.
-
-`npm run build` writes the production assets and `basedom-graph.json`. Dev serves the same graph at `/__basedom/graph`.
-
-## Without Vite
-
-Inline `<script>` inside fetched HTML is not executed. Point at a module next to the file:
-
-```html
-<script setup src="./counter.setup.js"></script>
-```
-
-```js
+// main.js
 import { loadComponent, mount } from 'basedom';
-const Counter = await loadComponent(new URL('./Counter.html', import.meta.url).href);
+
+const Counter = await loadComponent(
+  new URL('./Counter.html', import.meta.url).href
+);
 mount(Counter, '#app');
 ```
 
-`src` must be a same-origin path inside that component's directory.
+```html
+<!-- Counter.html -->
+<template>
+  <button type="button" @click="increment">Count: {{ count }}</button>
+</template>
+<script setup src="./counter-setup.js"></script>
+```
 
-## More
+```js
+// counter-setup.js
+import { signal } from 'basedom';
 
-[docs/sfc.md](docs/sfc.md) is the component reference. [docs/limitations.md](docs/limitations.md) is what this version does not do. Expressions are a subset of JavaScript: property access, calls, `+`, comparisons, `&&`, `||`, `? :`, and assignment to a signal. There is no `eval`.
+export default function setup() {
+  const [count, setCount] = signal(0);
+  function increment() {
+    setCount(value => value + 1);
+  }
+  return { count, increment };
+}
+```
+
+The setup module must be same-origin with the component and in the component’s directory. You can also use inline `<script setup>` in trusted application components.
+
+The import map above uses GitHub source files through raw.githack so browsers receive them as JavaScript modules. The playgrounds link directly to GitHub raw files when you want to inspect the source.
+
+## Add the optional Vite plugin
+
+The browser-module path above needs no package install or build tool. If your app already uses Vite, install BaseDOM and Vite, then register the plugin:
+
+```bash
+npm install basedom
+npm install --save-dev vite
+```
+
+```js
+// vite.config.js
+import { defineConfig } from 'vite';
+import { basedom } from 'basedom/vite';
+
+export default defineConfig({
+  plugins: [basedom()]
+});
+```
+
+Add the usual Vite `dev`, `build`, and `preview` scripts to your `package.json`. The plugin compiles HTML imports, supports inline setup scripts, and provides development hot updates. Use the browser-module loader when you want to serve the component files directly.
+
+## How BaseDOM compares
+
+Different UI tools make different tradeoffs. This table compares the usual authoring and update model; it is not a speed ranking.
+
+| Tool | Common approach | Where BaseDOM differs |
+| --- | --- | --- |
+| [React](https://react.dev/learn/describing-the-ui) | Components are JavaScript functions that return JSX; state drives the rendered UI. | BaseDOM keeps the template in an HTML component file and connects bindings directly to DOM nodes. It does not use JSX. |
+| [Vue](https://vuejs.org/guide/essentials/template-syntax.html) | Single File Components can use HTML-based templates that Vue compiles, with a broad framework and tooling ecosystem. | BaseDOM has a smaller directive and expression surface. Its setup code runs once, and reactive bindings update the DOM nodes that read them. |
+| [Solid](https://docs.solidjs.com/concepts/components-and-jsx/) | JSX components run once and use fine-grained reactivity without a virtual DOM. | BaseDOM shares the direct, fine-grained update model but uses HTML templates instead of JSX. |
+| [htmx](https://htmx.org/docs/) | HTML attributes send HTTP requests and swap server responses into the page. | BaseDOM focuses on client-side component state and navigation. Its optional fetch module also supports targeted HTML swaps. |
+| **BaseDOM** | HTML components, signals, and direct updates to the real DOM. | A compact option when you want browser-native files, a small runtime surface, and a no-build path. |
+
+Choose React, Vue, or Solid when their larger ecosystems, conventions, or rendering features match your project. Choose htmx when server-rendered responses are the center of the interaction model. Try BaseDOM when you want HTML to stay the primary authoring surface and need reactive state and client-side components without a required compiler.
+
+BaseDOM does not claim to be faster than these tools. It is also not a replacement for their wider ecosystem. It has no JSX, SSR, or hydration, and template expressions are not arbitrary JavaScript. See [current limitations](docs/limitations.md) before choosing it for a larger app.
+
+## Learn by trying
+
+The [documentation home](docs/index.html) introduces the model and core APIs. The [developer guides](docs/guides/index.html) cover setup, signals, templates, components, routing, async data, API reference, deployment, and troubleshooting.
+
+The [interactive examples](docs/examples/index.html) let you try a counter, keyed todo list, reactive form, async resource, hash router, fetch-and-swap page, and virtual list. Each playground links to its component and setup source.
+
+To preview the docs site and its live playgrounds locally, serve the repository root over HTTP and open `/docs/`:
+
+```bash
+py -m http.server 8000
+# or: python3 -m http.server 8000
+```
+
+Then visit `http://localhost:8000/docs/`.
+
+## License
+
+BaseDOM is released under the MIT license.
