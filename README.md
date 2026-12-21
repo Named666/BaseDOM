@@ -1,402 +1,143 @@
-# BaseDOM
+<p align="center">
+  <img src="docs/assets/basedom-logo.svg" alt="BaseDOM" width="520">
+</p>
 
-BaseDOM is a lightweight, reactive JavaScript framework for building dynamic web applications without build setup. It features signal-based reactivity, declarative components, and powerful directives using native ES modules.
+<h1 align="center">Build interfaces from HTML.</h1>
 
-## Philosophy
+<p align="center">
+  A small reactive UI library for browser apps. Signals connect your state to the real DOM, and a build step is optional.
+</p>
 
-- **HTML-Centric:** Build with familiar HTML syntax in Single-File Components (.html).
-- **Declarative & Reactive:** UI as a function of state with fine-grained reactivity.
-- **Component-Based:** Reusable, self-contained components.
-- **Progressively Adoptable:** Start small, scale up.
-- **Zero Build Setup:** Run directly in the browser using ES modules.
+<p align="center">
+  <a href="docs/index.html">Documentation</a> ·
+  <a href="docs/guides/index.html">Developer guides</a> ·
+  <a href="docs/examples/index.html">Interactive examples</a> ·
+  <a href="docs/limitations.md">Current limits</a>
+</p>
 
-## Key Features
+BaseDOM is for developers who like writing HTML and want a direct way to make it reactive. A component lives in an `.html` file. Its setup creates signals and event handlers; bindings update the text, attributes, and elements that depend on those values.
 
-- **Signal-based Reactivity:** Fine-grained updates with `signal`, `computed`, and `effect`.
-- **Persistent State:** Signals can automatically sync with `sessionStorage`.
-- **Single-File Components:** HTML, CSS, and JS in one file with scoped styles.
-- **Nested Routing:** Powerful router with nested routes, layouts, and parameter matching.
-- **Navigation Guards:** Global and route-specific guards (`beforeEnter`, `beforeLeave`).
-- **Declarative AJAX:** HTMX-inspired fetch directives (`x-get`, `x-post`, etc.) with component rendering support.
-- **Global Store:** Feature-rich store for structured and tabular data with transaction support.
-- **Form System:** Comprehensive form management with validation, state tracking, and UI components.
-- **Lifecycle Hooks:** `onMount`, `onUnmount`, and `onUpdate` hooks for components and elements.
+There is no JSX or virtual DOM. The component setup runs once, and its reactive bindings update the existing DOM. You can load components with native browser modules and an import map, or use the optional Vite plugin for compilation and hot updates.
 
-## Getting Started
+## What you can build
 
-1. Download or clone the `basedom` directory.
-2. Create `index.html`:
+- **Reactive interfaces:** `signal`, `computed`, `effect`, `watch`, batching, and async resources.
+- **HTML components:** templates, optional scoped styles, live props, emitted events, slots, and component-tree context.
+- **Template behavior:** `{{ value }}`, `@click`, `:attribute`, `x-model`, `x-if`, `x-else`, `x-show`, and keyed `x-for` lists.
+- **Client-side navigation:** nested routes, layouts and outlets, route parameters, lazy screens, loaders, guards, and hash mode for static hosts.
+- **Optional modules:** fetch-and-swap directives and a virtual-list adapter. Import them only in apps that use them.
 
-   ```html
-   <!DOCTYPE html>
-   <html lang="en">
-   <head>
-     <meta charset="UTF-8">
-     <title>BaseDOM App</title>
-   </head>
-   <body>
-     <div id="app"></div>
-     <script type="module" src="app.js"></script>
-   </body>
-   </html>
-   ```
+BaseDOM keeps its template expression language intentionally small. Put complex JavaScript in a setup module and return a function or computed value for the template to use.
 
-3. Create a component `components/Counter.html`:
+For lists that can reorder, give each row a unique, stable `x-key` so BaseDOM can keep the right DOM node with each item.
 
-   ```html
-   <template>
-     <div class="counter">
-       <h1>{{ message }}</h1>
-       <p>Count: {{ count }}</p>
-       <button @click="increment">Increment</button>
-       <input x-model="message">
-     </div>
-   </template>
+## Get started without a build step
 
-   <script setup>
-   import { signal } from '../basedom/state.js';
+The browser needs an HTTP server and an import map to load package modules. Start a static server in your app folder; for example, `py -m http.server 8000` on Windows or `python3 -m http.server 8000` on macOS and Linux. Then open `http://localhost:8000`.
 
-   const [count, setCount] = signal(0);
-   const [message, setMessage] = signal('Hello, BaseDOM!');
-
-   const increment = () => setCount(count() + 1);
-   </script>
-
-   <style>
-   .counter { padding: 2rem; border: 1px solid #eee; border-radius: 8px; text-align: center; }
-   input { margin-top: 1rem; padding: 0.5rem; }
-   </style>
-   ```
-
-4. Create `app.js`:
-
-   ```javascript
-   import { startApp } from './basedom/index.js';
-   import { defineRoute } from './basedom/router.js';
-
-   defineRoute({ path: '/', component: './components/Counter.html' });
-   startApp('#app');
-   ```
-
-## Core Concepts
-
-### Reactivity
-
-BaseDOM uses a signal-based reactivity system similar to SolidJS or Preact Signals.
-
-- `signal(initial)`: Returns `[getter, setter]`.
-- `signal(key, initial)`: **Persistent Signal**. Automatically syncs with `sessionStorage`.
-- `computed(fn)`: A read-only signal that re-calcules when dependencies change.
-- `effect(fn)`: Runs a side effect and tracks dependencies.
-
-```javascript
-const [count, setCount] = signal(0);
-const [user, setUser] = signal('user_pref', { theme: 'dark' }); // Persistent
-const double = computed(() => count() * 2);
-
-effect(() => {
-  console.log('Count is:', count());
-  console.log('Doubled:', double());
-});
-```
-
-### Single-File Components (.html)
-
-Components are `.html` files containing `<template>`, `<script>`, and `<style>`.
-
-#### `<script setup>` Mode
-Top-level variables are automatically exposed to the template.
+Add an import map to `index.html`. The root entry loads BaseDOM, and the trailing slash maps its internal modules:
 
 ```html
-<script setup>
-import { signal } from './basedom/state.js';
-const [name, setName] = signal('World');
-function greet() { alert(`Hello ${name()}!`); }
+<script type="importmap">
+{
+  "imports": {
+    "basedom": "https://raw.githack.com/Named666/BaseDOM/master/index.js",
+    "basedom/": "https://raw.githack.com/Named666/BaseDOM/master/"
+  }
+}
 </script>
-
-<template>
-  <button @click="greet">Greet {{ name }}</button>
-</template>
+<script type="module" src="./main.js"></script>
 ```
 
-### Component Composition
+Use `loadComponent()` to load an HTML component and `mount()` to place it in the page:
 
-Nest components declaratively by using their registered tag names. Data flows down via **props** and up via **events**.
+```js
+// main.js
+import { loadComponent, mount } from 'basedom';
 
-#### Passing Props
-Use the `:` prefix to bind reactive data or JavaScript expressions to props.
+const Counter = await loadComponent(
+  new URL('./Counter.html', import.meta.url).href
+);
+mount(Counter, '#app');
+```
 
 ```html
-<!-- Parent.html -->
+<!-- Counter.html -->
 <template>
-  <UserCard :user="currentUser" :theme="'dark'" />
+  <button type="button" @click="increment">Count: {{ count }}</button>
 </template>
+<script setup src="./counter-setup.js"></script>
 ```
 
-#### Handling Events
-Use the `@` prefix (or `x-on:`) to listen for custom events or standard DOM events emitted by child components.
+```js
+// counter-setup.js
+import { signal } from 'basedom';
 
-```html
-<!-- Parent.html -->
-<template>
-  <Counter @update="handleUpdate" @reset="count = 0" />
-</template>
+export default function setup() {
+  const [count, setCount] = signal(0);
+  function increment() {
+    setCount(value => value + 1);
+  }
+  return { count, increment };
+}
 ```
 
-### Slots & Scoped Slots
+The setup module must be same-origin with the component and in the component’s directory. You can also use inline `<script setup>` in trusted application components.
 
-BaseDOM supports powerful slot composition.
+The import map above uses GitHub source files through raw.githack so browsers receive them as JavaScript modules. The playgrounds link directly to GitHub raw files when you want to inspect the source.
 
-**Child Component (`Card.html`):**
-```html
-<template>
-  <div class="card">
-    <header><slot name="header">Default Header</slot></header>
-    <section><slot :item="internalData">Default Content</slot></section>
-  </div>
-</template>
+## Add the optional Vite plugin
+
+The browser-module path above needs no package install or build tool. If your app already uses Vite, install BaseDOM and Vite, then register the plugin:
+
+```bash
+npm install basedom
+npm install --save-dev vite
 ```
 
-**Parent Usage:**
-```html
-<template>
-  <Card>
-    <h1 x-slot="header">Custom Title</h1>
-    <!-- Scoped Slot: 'item' is passed from Card.html -->
-    <p x-slot="default" :item="data">{{ data.description }}</p>
-  </Card>
-</template>
-```
+```js
+// vite.config.js
+import { defineConfig } from 'vite';
+import { basedom } from 'basedom/vite';
 
-## Template Directives
-
-BaseDOM provides a rich set of directives for declarative DOM manipulation.
-
-| Directive | Description | Example |
-|-----------|-------------|---------|
-| `x-if` | Conditional rendering. | `<div x-if="isVisible">Shown</div>` |
-| `x-else` | Paired with `x-if` for alternative rendering. | `<div x-else>Hidden</div>` |
-| `x-for` | List rendering with `item in items` syntax. | `<li x-for="item in list">{{ item }}</li>` |
-| `x-on:[event]` | Event listener. Alias: `@[event]`. | `<button @click="doWork">` |
-| `x-bind:[attr]` | Attribute binding. Alias: `:[attr]`. | `<img :src="avatarUrl">` |
-| `x-model` | Two-way binding for inputs, selects, etc. | `<input x-model="name">` |
-| `x-show` | Toggle visibility using `display: none`. | `<div x-show="isOpen">` |
-| `x-ref` | Assign element to a variable in context. | `<canvas x-ref="canvas">` |
-| `x-mount` | Lifecycle hook: called when mounted. | `<div x-mount="init">` |
-| `x-unmount` | Lifecycle hook: called when unmounted. | `<div x-unmount="cleanup">` |
-| `x-update` | Lifecycle hook: called when updated. | `<div x-update="refresh">` |
-| `slot` | Define a placeholder for content. | `<slot name="title">` |
-| `x-slot` | Provide content for a named slot. | `<div x-slot="title">` |
-| `x-get` | AJAX: Perform a GET request. | `<button x-get="/api/data">` |
-| `x-post` | AJAX: Perform a POST request. | `<form x-post="/api/save">` |
-| `x-put` | AJAX: Perform a PUT request. | `<button x-put="/api/update">` |
-| `x-patch` | AJAX: Perform a PATCH request. | `<button x-patch="/api/edit">` |
-| `x-delete` | AJAX: Perform a DELETE request. | `<button x-delete="/api/del">` |
-| `x-link` | Opt-in to SPA navigation for an anchor tag. | `<a href="/about" x-link>` |
-
-## Routing
-
-BaseDOM includes a full-featured SPA router with nested layouts and guards.
-
-```javascript
-import { defineRoute, navigate } from './basedom/router.js';
-
-defineRoute({
-  path: '/dashboard',
-  component: './layouts/Dashboard.html',
-  meta: { title: 'Dashboard' },
-  children: [
-    { 
-      path: 'users/:id', 
-      component: './pages/UserDetail.html',
-      guards: {
-        beforeEnter: async (to) => {
-          if (!hasAccess(to.params.id)) return '/403';
-        }
-      }
-    }
-  ],
-  scrollBehavior: () => ({ top: 0, behavior: 'smooth' })
-});
-
-// Programmatic navigation
-navigate('/dashboard/users/123');
-```
-
-## Declarative AJAX (Fetch)
-
-HTMX-inspired AJAX directly in your HTML.
-
-```html
-<div x-inherit="x-headers x-indicator">
-    <button x-post="/api/save" 
-            x-params='{"id": 1}' 
-            x-encoding="json"
-            x-target="#status"
-            x-indicator=".spinner"
-            x-headers='{"Authorization": "Bearer token"}'>
-        Save Changes
-    </button>
-    <span class="spinner x-requesting:show">Saving...</span>
-    <div id="status"></div>
-</div>
-```
-
-### AJAX Deep-Dive
-
-BaseDOM's fetch system allows you to build complex, interactive UIs with minimal JavaScript.
-
-#### Fetch Attributes
-
-| Attribute | Description |
-|-----------|-------------|
-| `x-get`, `x-post`, `x-put`, `x-patch`, `x-delete` | The URL to fetch from using the specified method. |
-| `x-target` | The element to swap the response into (e.g., `#id`, `.class`, or `this`). |
-| `x-trigger` | The event that triggers the fetch (default: `click` or `submit`). |
-| `x-indicator` | Selector for elements that get the `x-requesting` class during fetch. |
-| `x-swap` | The swap strategy and modifiers (e.g., `innerHTML swap:1s`). |
-| `x-headers` | JSON or `Key: Value` pairs to send as request headers. |
-| `x-params` | Data to send with the request (JSON or URL-encoded). |
-| `x-include` | Additional elements to include in the request body. |
-| `x-vals` | Extra values to add to the request (evaluated expression). |
-| `x-encoding` | Set to `json` to send data as a JSON body. |
-| `x-confirm` | A confirmation message to show before fetching. |
-| `x-timeout` | Request timeout in milliseconds. |
-| `x-push-url` | Update the browser's address bar with the response URL. |
-| `x-replace-url` | Replace the browser's address bar with the response URL. |
-| `x-select` | Narrow the response to a specific selector before swapping. |
-| `x-select-oob` | Swap specific elements from the response out-of-band. |
-| `x-swap-oob` | Mark an element in a response for out-of-band swapping. |
-| `x-inherit` | List of attributes to inherit from parent elements (or `*`). |
-| `x-disinherit` | List of attributes to stop inheriting from parents (or `*`). |
-| `x-boost` | Boost anchor tags and forms to use AJAX automatically. |
-
-#### Swap Strategies
-
-The `x-swap` attribute controls how the response is inserted into the DOM.
-
-- `innerHTML` (Default): Replace the contents of the target.
-- `outerHTML`: Replace the target element itself.
-- `textContent`: Replace contents with raw text.
-- `beforebegin`: Insert before the target element.
-- `afterbegin`: Insert inside the target, before the first child.
-- `beforeend`: Insert inside the target, after the last child.
-- `afterend`: Insert after the target element.
-- `delete`: Remove the target element regardless of the response.
-- `none`: Do not perform a swap.
-
-#### Swap Modifiers
-
-Append these to `x-swap` for fine-grained control:
-
-- `swap:[time]`: Delay the swap (e.g., `swap:500ms`).
-- `settle:[time]`: Delay after the swap before finishing (e.g., `settle:100ms`).
-- `transition:true`: Use the **View Transitions API** for the swap.
-- `scroll:[top|bottom|selector:top]`: Scroll the window or an element after swapping.
-- `show:[top|bottom|selector:top]`: Scroll an element into view after swapping.
-- `focus-scroll:true`: Maintain scroll position of the focused element.
-
-#### Best Practices & Inheritance
-
-- **Use `x-inherit`**: Define common headers or indicators on a parent container.
-- **Indicators**: Use the `x-requesting` class (automatically added to `x-indicator` targets) to show loading spinners.
-- **OOB Swaps**: Use `x-swap-oob="true"` on elements in your server response to update multiple parts of the page in a single request.
-
-## Global Store
-
-A robust central state management system for tabular or keyed data.
-
-```javascript
-import { createStore } from './basedom/store.js';
-
-const store = createStore({
-  values: { theme: 'light' },
-  tables: { tasks: {} }
-});
-
-// Transactions batch multiple updates for efficiency
-store.transaction(() => {
-  store.setValue('theme', 'dark');
-  store.setRow('tasks', 't1', { title: 'Fix Bug', done: false });
-});
-
-// Fine-grained listeners
-store.addCellListener('tasks', 't1', 'done', (val) => {
-  console.log('Task t1 status:', val);
+export default defineConfig({
+  plugins: [basedom()]
 });
 ```
 
-### Advanced Store Features
+Add the usual Vite `dev`, `build`, and `preview` scripts to your `package.json`. The plugin compiles HTML imports, supports inline setup scripts, and provides development hot updates. Use the browser-module loader when you want to serve the component files directly.
 
-- **Schemas**: Enforce types and default values for keyed data and tables.
-- **Transactions**: Batch multiple updates to trigger listeners only once.
-- **JSON Serialization**: Easily sync store state with `localStorage` or server APIs.
-- **Computed Subsets**: Use `getSortedRowIds` to create reactive, sorted views of your data.
+## How BaseDOM compares
 
-## Form Handling
+Different UI tools make different tradeoffs. This table compares the usual authoring and update model; it is not a speed ranking.
 
-Streamlined forms with built-in validation, state tracking, and UI helpers.
+| Tool | Common approach | Where BaseDOM differs |
+| --- | --- | --- |
+| [React](https://react.dev/learn/describing-the-ui) | Components are JavaScript functions that return JSX; state drives the rendered UI. | BaseDOM keeps the template in an HTML component file and connects bindings directly to DOM nodes. It does not use JSX. |
+| [Vue](https://vuejs.org/guide/essentials/template-syntax.html) | Single File Components can use HTML-based templates that Vue compiles, with a broad framework and tooling ecosystem. | BaseDOM has a smaller directive and expression surface. Its setup code runs once, and reactive bindings update the DOM nodes that read them. |
+| [Solid](https://docs.solidjs.com/concepts/components-and-jsx/) | JSX components run once and use fine-grained reactivity without a virtual DOM. | BaseDOM shares the direct, fine-grained update model but uses HTML templates instead of JSX. |
+| [htmx](https://htmx.org/docs/) | HTML attributes send HTTP requests and swap server responses into the page. | BaseDOM focuses on client-side component state and navigation. Its optional fetch module also supports targeted HTML swaps. |
+| **BaseDOM** | HTML components, signals, and direct updates to the real DOM. | A compact option when you want browser-native files, a small runtime surface, and a no-build path. |
 
-```html
-<template>
-  <div x-mount="setupForm">
-    <div id="form-container"></div>
-  </div>
-</template>
+Choose React, Vue, or Solid when their larger ecosystems, conventions, or rendering features match your project. Choose htmx when server-rendered responses are the center of the interaction model. Try BaseDOM when you want HTML to stay the primary authoring surface and need reactive state and client-side components without a required compiler.
 
-<script setup>
-import { Form, Field, Submit } from './basedom/form.js';
-import { required, email } from './basedom/validation.js';
-import { renderComponent } from './basedom/components.js';
+BaseDOM does not claim to be faster than these tools. It is also not a replacement for their wider ecosystem. It has no JSX, SSR, or hydration, and template expressions are not arbitrary JavaScript. See [current limitations](docs/limitations.md) before choosing it for a larger app.
 
-const setupForm = (el) => {
-  const myForm = Form({
-    initialValues: { username: '', email: '' },
-    validators: {
-      username: [required('Username is required')],
-      email: [required(), email('Invalid email address')]
-    },
-    onSubmit: async (values) => {
-      console.log('Form submitted:', values);
-    },
-    children: [
-      Field({ label: 'Username', name: 'username' }),
-      Field({ label: 'Email', name: 'email', type: 'email' }),
-      Submit('Register', { loadingText: 'Creating Account...' })
-    ]
-  });
-  renderComponent(myForm, el.querySelector('#form-container'));
-};
-</script>
+## Learn by trying
+
+The [documentation home](docs/index.html) introduces the model and core APIs. The [developer guides](docs/guides/index.html) cover setup, signals, templates, components, routing, async data, API reference, deployment, and troubleshooting.
+
+The [interactive examples](docs/examples/index.html) let you try a counter, keyed todo list, reactive form, async resource, hash router, fetch-and-swap page, and virtual list. Each playground links to its component and setup source.
+
+To preview the docs site and its live playgrounds locally, serve the repository root over HTTP and open `/docs/`:
+
+```bash
+py -m http.server 8000
+# or: python3 -m http.server 8000
 ```
 
-## Lifecycle Hooks
-
-Hooks can be defined in scripts or directly on elements.
-
-```html
-<script setup>
-import { onMount, onUnmount } from '../basedom/lifecycle.js';
-
-onMount((el) => {
-    const timer = setInterval(() => console.log('Tick'), 1000);
-    onUnmount(() => clearInterval(timer));
-});
-</script>
-
-<!-- Directive usage -->
-<div x-mount="initChart" x-unmount="destroyChart"></div>
-```
-
-## API Reference
-
-For a full list of exported functions and detailed API documentation, see [Reference.md](./Reference.md).
-
-## Contributing
-
-BaseDOM is an open-source project. Feel free to open issues or submit pull requests.
-https://github.com/Named666/BaseDOM
+Then visit `http://localhost:8000/docs/`.
 
 ## License
 
-MIT
+BaseDOM is released under the MIT license.

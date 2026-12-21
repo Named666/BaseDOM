@@ -1,0 +1,45 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav>
+    </header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 04 · ASYNC DATA</p><h1>Load data with a resource.</h1><p>Choose a profile to start a new request. The demo uses a short browser timer instead of a server; switching the selection aborts the previous request.</p></section>
+      <div class="demo-columns">
+        <section class="demo-panel async-panel" aria-label="Interactive async resource">
+          <div class="async-controls">
+            <label class="demo-field">Choose a profile
+              <select x-model="selected">
+                <option value="ada">Ada Lovelace</option>
+                <option value="grace">Grace Hopper</option>
+                <option value="linus">Linus Torvalds</option>
+                <option value="unavailable">Simulate an error</option>
+              </select>
+            </label>
+            <button class="demo-button demo-button-quiet" type="button" @click="refresh" :disabled="resource.loading">Refresh</button>
+          </div>
+          <div class="resource-state resource-loading" x-if="resource.loading" role="status"><span class="loading-spinner" aria-hidden="true"></span><span>Loading profile…</span></div>
+          <article class="profile-result" x-if="!resource.loading && !resource.error && resource.value">
+            <span class="profile-avatar">{{ resource.value.initials }}</span>
+            <div><p class="eyebrow">PROFILE LOADED</p><h2>{{ resource.value.name }}</h2><p>{{ resource.value.role }}</p><p class="profile-bio">{{ resource.value.bio }}</p></div>
+          </article>
+          <div class="resource-state resource-error" x-if="resource.error" role="alert"><strong>Request failed.</strong><span>{{ resource.error.message }}</span><button class="text-button" type="button" @click="refresh">Try again</button></div>
+          <p class="resource-footnote">Mock request delay: 700 ms · changing profiles aborts the pending request</p>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p>
+          <h2>Late results get dropped.</h2>
+          <p><code>createResource()</code> tracks the selected profile. It aborts the previous fetcher when the source changes, and exposes the current value, loading state, and error.</p>
+          <div class="demo-code"><span>const resource = createResource(</span><span>&nbsp; () =&gt; selected(), fetchProfile</span><span>);</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/async-setup.js" target="_blank" rel="noreferrer">View resource setup ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/async-page.html" target="_blank" rel="noreferrer">View component HTML ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Next example"><a href="./routing.html">Next playground: Nested routing <span aria-hidden="true">→</span></a></nav>
+    </main>
+    <footer class="playground-footer"><span>Async responses are held in a BaseDOM resource.</span><a href="../index.html#routing">Read async data docs →</a></footer>
+  </div>
+</template>
+<script setup src="./async-setup.js"></script>

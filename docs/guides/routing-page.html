@@ -1,0 +1,54 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a href="./getting-started.html">Getting started</a><a href="./reactivity.html">Signals and effects</a><a href="./templates.html">Templates and directives</a><a href="./components.html">Components</a><a class="is-current" href="./routing.html">Routing</a><a href="./async.html">Async data</a><a href="./api.html">API reference</a><a href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/routing.html">Try nested routes →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 05 · NAVIGATION</p><h1>Routing and screen composition</h1><p class="guide-lede">Define routes before starting the router. Put a persistent layout at the top of the route tree and let child screens render into its outlet.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#define">Define a route tree</a><a href="#layout">Render a layout</a><a href="#links">Navigate by links</a><a href="#params">Read params and query</a><a href="#load">Load route data</a><a href="#modes">Choose history or hash mode</a><a href="#guards">Guards and errors</a></nav>
+        <section id="define"><h2>Define a route tree</h2><p>Import screen components, describe their paths, and then initialize the app and router. For a small app, <code>startApp()</code> performs the initialization, starts the router, and navigates to the current location.</p><div class="code-card"><div class="code-card-head"><span>main.js</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import Layout from './screens/layout.html';
+import Home from './screens/home.html';
+import { defineRoute, startApp } from 'basedom';
+
+defineRoute({
+  path: '/',
+  component: Layout,
+  children: [{ path: '', component: Home }]
+});
+
+startApp('#app');</code></pre><button class="copy-button" type="button">Copy</button></div><p>Child paths are relative to their parent. Routes match in declaration order, so put a specific path such as <code>todo/:id</code> before a broad parameter route such as <code>:filter</code>.</p></section>
+        <section id="layout"><h2>Render the layout once</h2><p>A parent route can contain navigation, shared state, and an outlet for child routes. Moving between children updates the outlet while the layout remains mounted.</p><div class="code-card"><div class="code-card-head"><span>layout.html</span><span class="code-language">HTML</span></div><pre><code>&lt;header&gt;My app&lt;/header&gt;
+&lt;nav&gt;
+  &lt;a href="/" x-link&gt;Home&lt;/a&gt;
+  &lt;a href="/about" x-link&gt;About&lt;/a&gt;
+&lt;/nav&gt;
+&lt;main x-boundary="This screen failed." x-outlet&gt;&lt;/main&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p>Use <code>x-outlet="name"</code> for a named outlet. An unknown path renders a 404 inside the matched layout.</p></section>
+        <section id="links"><h2>Navigate with x-link or navigate()</h2><p>Mark same-app links with <code>x-link</code> so the router can intercept them. Links without it keep their ordinary browser behavior. Use <code>navigate(path)</code> from setup for programmatic navigation; it returns a promise.</p><div class="code-card"><div class="code-card-head"><span>Programmatic navigation</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { navigate } from 'basedom';
+
+async function openTodo(id) {
+  await navigate(`/todo/${id}`);
+}</code></pre><button class="copy-button" type="button">Copy</button></div></section>
+        <section id="params"><h2>Read path params and query values</h2><p>A route path can declare named parameters. The screen receives <code>props.params</code> and <code>props.query</code> during setup. A loader also receives the matched path and an abort signal.</p><div class="code-card"><div class="code-card-head"><span>Route declaration</span><span class="code-language">JAVASCRIPT</span></div><pre><code>{ path: 'todo/:id', component: Detail }
+
+// In the screen setup module:
+export default function setup(props) {
+  return { id: props.params.id };
+}</code></pre><button class="copy-button" type="button">Copy</button></div><p>During setup, read the route parameters passed into that screen instead of <code>location.pathname</code>; the address bar may update just after the route render.</p></section>
+        <section id="load"><h2>Load data before a screen mounts</h2><p>Add a <code>load()</code> function to a route. It can fetch data with the provided <code>signal</code> and return the result. The screen reads the result from <code>props.routeData</code>.</p><div class="code-card"><div class="code-card-head"><span>Route loader</span><span class="code-language">JAVASCRIPT</span></div><pre><code>{
+  path: 'todo/:id',
+  component: lazy(() =&gt; import('./screens/detail.html')),
+  load({ params, signal }) {
+    return fetch(`/api/todos/${params.id}`, { signal })
+      .then(response =&gt; response.json());
+  }
+}</code></pre><button class="copy-button" type="button">Copy</button></div><p>A newer navigation aborts the previous loader and discards its late result. A lazy component is loaded only when its route is visited.</p></section>
+        <section id="modes"><h2>Choose a URL mode for your host</h2><p>History mode uses normal paths such as <code>/about</code>. Configure the server to fall back to your app entry for unknown paths. Hash mode stores the route after <code>#</code> and works on static hosts such as GitHub Pages without a rewrite rule.</p><div class="code-card"><div class="code-card-head"><span>Hash mode</span><span class="code-language">JAVASCRIPT</span></div><pre><code>defineRoute({ path: '/', component: Layout, children: routes });
+initialize('#app');
+startRouter({ mode: 'hash' });
+navigate(location.hash || '/');</code></pre><button class="copy-button" type="button">Copy</button></div><p>For a first GitHub Pages deployment, hash mode is the simplest way to host route-driven demos.</p></section>
+        <section id="guards"><h2>Guard transitions and handle failures</h2><p>Route guards support <code>beforeEnter</code> and <code>beforeLeave</code>. Use them for decisions that must happen before navigation. An <code>x-boundary</code> around an outlet catches rendering and effect errors in its subtree, but not event-handler or timer errors.</p><div class="guide-callout"><strong>Try it:</strong> visit the <a href="../examples/routing.html">nested routing playground</a> to change child routes, load parameterized profile data, and use browser back/forward.</div></section>
+        <nav class="guide-next"><a href="./async.html">Next guide: Async data and server HTML →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,52 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav>
+    </header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 02 · COMPONENTS</p><h1>A little list with real pieces.</h1><p>Add tasks, filter them, complete them, or remove them. Each row is a child component with live props, named slot content, and emitted events.</p></section>
+      <div class="demo-columns todo-columns">
+        <section class="demo-panel todo-panel" aria-label="Interactive todo list">
+          <form class="todo-add-form" @submit="addTodo">
+            <label class="demo-field">New task
+              <input type="text" x-model.trim="draft" placeholder="e.g. Read the component guide" autocomplete="off">
+            </label>
+            <button class="demo-button" type="submit">Add task</button>
+          </form>
+          <p class="demo-error" x-if="error" role="alert">{{ error }}</p>
+          <div class="todo-toolbar">
+            <div class="todo-filters" aria-label="Filter tasks">
+              <button type="button" :class="filter === 'all' ? 'is-selected' : ''" @click="setFilter('all')">All</button>
+              <button type="button" :class="filter === 'open' ? 'is-selected' : ''" @click="setFilter('open')">Open</button>
+              <button type="button" :class="filter === 'done' ? 'is-selected' : ''" @click="setFilter('done')">Done</button>
+            </div>
+            <span class="todo-remaining">{{ remaining }} open</span>
+          </div>
+          <p class="todo-empty" x-if="!visible.length">No tasks in this view. Try another filter or add one.</p>
+          <ul class="todo-list">
+            <li x-for="todo in visible" x-key="todo.id">
+              <todo-item :id="todo.id" :title="todo.title" :done="todo.done" @toggle="toggleTodo" @remove="removeTodo">
+                <span class="todo-slot" x-slot="meta">task {{ todo.id }}</span>
+              </todo-item>
+            </li>
+          </ul>
+          <div class="todo-footer"><span>{{ completed }} completed</span><button type="button" @click="clearCompleted">Clear completed</button></div>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p>
+          <h2>Rows keep their identity.</h2>
+          <p>The list is keyed by each task’s id. Filtering or changing a task updates the matching DOM row. A child emits an event when its checkbox or Remove button is used.</p>
+          <div class="demo-code"><span>&lt;li x-for="todo in visible" x-key="todo.id"&gt;</span><span>&nbsp; &lt;todo-item @remove="removeTodo" /&gt;</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/todo-setup.js" target="_blank" rel="noreferrer">View list setup ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/todo-item-setup.js" target="_blank" rel="noreferrer">View child setup ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/todo-item.html" target="_blank" rel="noreferrer">View child component ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Next example"><a href="./forms.html">Next playground: Reactive form <span aria-hidden="true">→</span></a></nav>
+    </main>
+    <footer class="playground-footer"><span>List state is held in a signal and computed filters.</span><a href="../index.html#components">Read about components →</a></footer>
+  </div>
+</template>
+<script setup src="./todo-setup.js"></script>

@@ -1,0 +1,11 @@
+<template>
+  <article class="todo-item" :class="done ? 'todo-item-done' : ''">
+    <label class="todo-check-label">
+      <input type="checkbox" :checked="done" @change="toggle">
+      <span>{{ title }}</span>
+    </label>
+    <span class="todo-item-meta"><slot name="meta"></slot></span>
+    <button class="todo-remove" type="button" @click="remove">Remove</button>
+  </article>
+</template>
+<script setup src="./todo-item-setup.js"></script>

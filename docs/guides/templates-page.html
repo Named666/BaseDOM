@@ -1,0 +1,32 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a href="./getting-started.html">Getting started</a><a href="./reactivity.html">Signals and effects</a><a class="is-current" href="./templates.html">Templates and directives</a><a href="./components.html">Components</a><a href="./routing.html">Routing</a><a href="./async.html">Async data</a><a href="./api.html">API reference</a><a href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/forms.html">Try the form demo →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 03 · MARKUP</p><h1>Templates and directives</h1><p class="guide-lede">Templates are HTML with a small set of bindings. Each binding reads from setup and updates the real node it describes.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#text">Text and attributes</a><a href="#events">Events and models</a><a href="#flow">Conditions and lists</a><a href="#expressions">Expression rules</a><a href="#lifecycle">Refs and boundaries</a></nav>
+        <section id="text"><h2>Text and attributes</h2><p>Use double braces for text and a colon for an attribute or property binding. Both expressions can read setup values and signals.</p><div class="code-card"><div class="code-card-head"><span>Template</span><span class="code-language">HTML</span></div><pre><code>&lt;h1&gt;<span class="literal-brace">{</span><span class="literal-brace">{</span> title <span class="literal-brace">}</span><span class="literal-brace">}</span>&lt;/h1&gt;
+&lt;img :src="imageUrl" :alt="imageDescription"&gt;
+&lt;button :disabled="saving"&gt;Save&lt;/button&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p>Text interpolation writes text content. For dynamic class or style maps, pass an object from setup, such as <code>{ active: isActive }</code>. Strings and arrays can also be bound to class and style.</p></section>
+        <section id="events"><h2>Events and form models</h2><p>Place <code>@click</code> or <code>x-on:click</code> on a native element. The handler receives the DOM event. Call <code>preventDefault()</code> in code when a form should not navigate.</p><div class="code-card"><div class="code-card-head"><span>Form binding</span><span class="code-language">HTML</span></div><pre><code>&lt;form @submit="save"&gt;
+  &lt;input x-model.trim="draft"&gt;
+  &lt;input type="number" x-model.number="seats"&gt;
+  &lt;label&gt;&lt;input type="checkbox" x-model="approved"&gt; Approve&lt;/label&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+&lt;/form&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p><code>x-model</code> supports text, checkbox, radio, select, and number controls. Text inputs store strings, checkboxes store booleans, and number inputs hold <code>null</code> when their value cannot be parsed.</p><p>Model modifiers include <code>.trim</code>, <code>.number</code>, and <code>.lazy</code>. Event modifiers such as <code>.stop</code> and <code>.prevent</code> are not supported.</p></section>
+        <section id="flow"><h2>Conditional content and lists</h2><p><code>x-if</code> creates or removes an element. <code>x-else</code> must follow its matching conditional sibling. <code>x-show</code> keeps an element mounted and toggles its display.</p><div class="code-card"><div class="code-card-head"><span>Conditional and keyed list</span><span class="code-language">HTML</span></div><pre><code>&lt;p x-if="ready"&gt;Ready to save.&lt;/p&gt;
+&lt;p x-else&gt;Loading…&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li x-for="todo in todos" x-key="todo.id"&gt;
+    &lt;span&gt;<span class="literal-brace">{</span><span class="literal-brace">{</span> todo.title <span class="literal-brace">}</span><span class="literal-brace">}</span>&lt;/span&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p>Always provide <code>x-key</code> when rows can reorder or contain stateful components. Keys let BaseDOM keep each row’s DOM node associated with the same item.</p></section>
+        <section id="expressions"><h2>Expressions are intentionally small</h2><p>Supported operations include identifiers, property and index access, calls, arrays, arithmetic, comparisons, boolean operators, nullish coalescing, ternaries, and assignment to a signal.</p><p>Arrow functions, optional chaining, <code>new</code>, arbitrary object assignment, <code>eval</code>, <code>Function</code>, and direct globals such as <code>window</code> or <code>document</code> are not part of the template language. Put complex logic in setup and return a function or computed value.</p><div class="guide-callout"><strong>Expressions are not a security sandbox.</strong> Do not expose powerful objects to template context or pass untrusted HTML to component loaders.</div></section>
+        <section id="lifecycle"><h2>Refs, lifecycle, and error boundaries</h2><p><code>x-ref="name"</code> stores an element on the component context. The lifecycle APIs <code>onMount</code>, <code>onUnmount</code>, and <code>onUpdate</code> let setup react to component lifecycle events and register cleanup.</p><p>Put <code>x-boundary</code> around a route outlet or fragile subtree to catch errors thrown while rendering or by effects. It does not catch errors thrown later by event handlers or timers.</p><div class="guide-callout"><strong>Try it:</strong> inspect the <a href="../examples/todo.html">todo playground</a> for <code>x-for</code>, stable keys, model binding, and child event handlers.</div></section>
+        <nav class="guide-next"><a href="./components.html">Next guide: Components →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

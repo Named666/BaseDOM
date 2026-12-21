@@ -1,0 +1,39 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a href="./getting-started.html">Getting started</a><a href="./reactivity.html">Signals and effects</a><a href="./templates.html">Templates and directives</a><a class="is-current" href="./components.html">Components</a><a href="./routing.html">Routing</a><a href="./async.html">Async data</a><a href="./api.html">API reference</a><a href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/todo.html">Try component composition →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 04 · COMPOSITION</p><h1>Build components from HTML files</h1><p class="guide-lede">A component file can own its template, setup, and styles. Compose files as tags, pass live values with props, and send named events back to the parent.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#sfc">Single File Components</a><a href="#props">Props</a><a href="#events">Emitted events</a><a href="#slots">Slots and styles</a><a href="#context">Provide and inject</a><a href="#lifecycle">Lifecycle cleanup</a></nav>
+        <section id="sfc"><h2>Single File Components</h2><p>The Vite plugin associates an imported <code>.html</code> file with its file name as a custom tag. In the no-build runtime, call <code>loadComponent()</code> and <code>registerComponent()</code> before rendering a parent that uses the tag.</p><div class="code-card"><div class="code-card-head"><span>Parent setup</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { loadComponent } from 'basedom';
+import { registerComponent } from 'basedom/registry.js';
+
+const TodoItem = await loadComponent(
+  new URL('./todo-item.html', import.meta.url).href
+);
+await registerComponent('todo-item', TodoItem);</code></pre><button class="copy-button" type="button">Copy</button></div></section>
+        <section id="props"><h2>Props stay live through getters</h2><p>Declare a prop with <code>defineProps()</code>. Each declared prop is a getter. Return the getter to the template when it should keep observing parent updates; calling it once in setup stores a snapshot.</p><div class="code-card"><div class="code-card-head"><span>Child setup</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { defineProps } from 'basedom';
+
+export default function setup() {
+  const props = defineProps({ title: { required: true } });
+  return { title: props.title };
+}</code></pre><button class="copy-button" type="button">Copy</button></div><p>Required props without a default warn in development. Unknown props also warn. A getter reads the current value when the parent changes it.</p></section>
+        <section id="events"><h2>Send named events up</h2><p><code>emit(name, payload)</code> invokes the matching parent listener. This is a component event, not a browser DOM event.</p><div class="code-card"><div class="code-card-head"><span>Child and parent</span><span class="code-language">HTML + JS</span></div><pre><code>// Child setup
+function remove() { emit('remove', props.id()); }
+
+// Parent template
+&lt;todo-item :id="todo.id" @remove="removeTodo"&gt;&lt;/todo-item&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p>A native <code>@click</code> handler belongs on an element in the child’s template. An <code>@remove</code> attribute on the component tag listens for the child’s emitted event.</p></section>
+        <section id="slots"><h2>Slots preserve parent scope</h2><p>Default children fill the default slot. Add <code>x-slot="name"</code> to fill a named slot. Slot markup is parsed in the parent’s scope, so it can read parent signals.</p><div class="code-card"><div class="code-card-head"><span>Named slot</span><span class="code-language">HTML</span></div><pre><code>&lt;todo-item :title="todo.title"&gt;
+  &lt;a x-slot="meta" :href="todo.href"&gt;Open&lt;/a&gt;
+&lt;/todo-item&gt;
+
+&lt;!-- Inside todo-item.html --&gt;
+&lt;slot name="meta"&gt;&lt;/slot&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p>Scoped CSS applies to the component’s own elements and skips slotted content. It is not Shadow DOM. Use <code>&amp;</code> to target the component root; multiple roots receive a wrapper.</p></section>
+        <section id="context"><h2>Provide values through a tree</h2><p><code>provide(key, value)</code> stores a value on the current component owner. Descendants call <code>inject(key)</code> to read it. Pass a signal when consumers should react to future changes.</p><p>Provide and inject is useful for tree-scoped services such as a theme or form context. For state shared across unrelated routes, a normal module that exports signals is often simpler.</p></section>
+        <section id="lifecycle"><h2>Own resources with lifecycle cleanup</h2><p>Register <code>onMount</code>, <code>onUnmount</code>, or <code>onUpdate</code> in setup. Owners dispose effects and cleanups when a component is removed, including rows removed by a keyed list.</p><p>Use <code>onCleanup()</code> for a timer or event listener started by a reactive owner. Keep a disposer returned by <code>effect()</code> or <code>watch()</code> when you manage that work outside a component.</p><div class="guide-callout"><strong>Try it:</strong> the <a href="../examples/todo.html">todo playground</a> registers a real child component with live props, an emitted toggle/remove event, and a named slot.</div></section>
+        <nav class="guide-next"><a href="./routing.html">Next guide: Routing →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,38 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav>
+    </header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 01 · SIGNALS</p><h1>A counter that updates in place.</h1><p>Click the controls or change the step. The counter and its computed double are signal bindings in this BaseDOM component.</p></section>
+      <div class="demo-columns">
+        <section class="demo-panel counter-panel" aria-label="Interactive counter">
+          <div class="counter-display"><span class="flow-kicker">CURRENT VALUE</span><strong>{{ count }}</strong><span class="counter-computed">Computed double <b>{{ doubled }}</b></span></div>
+          <div class="counter-buttons">
+            <button type="button" class="demo-button demo-button-quiet" @click="decrement">− Step</button>
+            <button type="button" class="demo-button" @click="increment">+ Step</button>
+            <button type="button" class="demo-button demo-button-quiet" @click="reset">Reset</button>
+          </div>
+          <label class="demo-field demo-step-field">Step size
+            <input type="number" min="1" max="100" x-model.number="step">
+          </label>
+          <p class="demo-inline-note" x-if="count >= 10">Nice. The count crossed ten.</p>
+          <p class="demo-inline-note demo-inline-muted" x-if="count < 10">Increment to ten to reveal a conditional message.</p>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p>
+          <h2>Setup runs once.</h2>
+          <p>Clicking a button updates the signal. The displayed count and computed value refresh without rerunning the component or replacing its whole tree.</p>
+          <div class="demo-code"><span>const [count, setCount] = signal(0);</span><span>const doubled = computed(() =&gt; count() * 2);</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/counter-setup.js" target="_blank" rel="noreferrer">View setup JavaScript ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/counter-page.html" target="_blank" rel="noreferrer">View component HTML ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Next example"><a href="./todo.html">Next playground: Todo workspace <span aria-hidden="true">→</span></a></nav>
+    </main>
+    <footer class="playground-footer"><span>Built with BaseDOM signals, computed values, and x-model.</span><a href="../index.html#start">Get started with BaseDOM →</a></footer>
+  </div>
+</template>
+<script setup src="./counter-setup.js"></script>

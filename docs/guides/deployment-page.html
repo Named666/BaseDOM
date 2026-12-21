@@ -1,0 +1,37 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a href="./getting-started.html">Getting started</a><a href="./reactivity.html">Signals and effects</a><a href="./templates.html">Templates and directives</a><a href="./components.html">Components</a><a href="./routing.html">Routing</a><a href="./async.html">Async data</a><a href="./api.html">API reference</a><a class="is-current" href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/index.html">Explore examples →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 08 · PUBLISHING</p><h1>Deploy a no-build BaseDOM app</h1><p class="guide-lede">A browser-module app can be published as static files. The browser fetches your HTML components and JavaScript modules when someone opens the page.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#requirements">Static hosting requirements</a><a href="#pages">GitHub Pages setup</a><a href="#imports">Resolve BaseDOM modules</a><a href="#paths">Paths and routing</a><a href="#limits">Know the static boundary</a></nav>
+        <section id="requirements"><h2>What a static host needs to do</h2><p>Serve your HTML, CSS, component files, and JavaScript modules over HTTPS with their normal paths preserved. Start the app from a module script and use <code>loadComponent()</code> for SFC files that the browser cannot import as JavaScript.</p><p>Do not open an app from <code>file://</code>. Browsers restrict module loading from local files. Use a local HTTP server for development, then publish the same file tree to your host.</p><div class="guide-callout"><strong>Keep the file layout simple:</strong> a root <code>index.html</code>, an entry module, and component folders with their setup modules beside them make relative URLs easy to follow.</div></section>
+        <section id="pages"><h2>Publish from the repository’s docs folder</h2><p>For a project repository, place the static site in <code>docs/</code> and configure GitHub Pages to publish the repository’s <code>master</code> branch from that folder. GitHub Pages gives the site a repository prefix, so use relative links such as <code>./guides/index.html</code> and <code>../assets/logo.svg</code> instead of assuming the site is mounted at the domain root.</p><p>The BaseDOM docs use a normal <code>index.html</code> at the published root and include an empty <code>.nojekyll</code> file. That keeps GitHub Pages from applying Liquid processing to HTML component templates, where double curly braces are BaseDOM syntax.</p><div class="code-card"><div class="code-card-head"><span>Repository layout</span><span class="code-language">FILES</span></div><pre><code>my-project/
+├── docs/
+│   ├── .nojekyll
+│   ├── index.html
+│   ├── main.js
+│   ├── styles.css
+│   └── screens/
+│       ├── Home.html
+│       └── home-setup.js
+└── README.md</code></pre><button class="copy-button" type="button">Copy</button></div></section>
+        <section id="imports"><h2>Map the package modules in the browser</h2><p>An import map gives bare package names a URL. BaseDOM’s modules import one another with relative package paths, so map both the root entry and the <code>basedom/</code> prefix. Optional features need explicit entries and their own dependencies.</p><div class="code-card"><div class="code-card-head"><span>index.html</span><span class="code-language">HTML</span></div><pre><code>&lt;script type="importmap"&gt;
+{
+  "imports": {
+    "basedom": "https://raw.githack.com/Named666/BaseDOM/master/index.js",
+    "basedom/": "https://raw.githack.com/Named666/BaseDOM/master/"
+  }
+}
+&lt;/script&gt;
+&lt;script type="module" src="./main.js"&gt;&lt;/script&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><p>This site uses raw.githack URLs for browser imports so the repository files are served with JavaScript module headers. It uses direct GitHub raw URLs on “View source” links so developers can inspect the original files. For an app you control, pin these URLs to a release tag or commit instead of tracking <code>master</code>.</p><p>When using the optional virtual adapter, also map <code>basedom/virtual</code> and <code>@tanstack/virtual-core</code>; see the <a href="../examples/virtual.html">virtual list playground</a>.</p></section>
+        <section id="paths"><h2>Choose paths that work under a prefix</h2><p>For ordinary pages and assets, relative paths work whether the app is hosted at <code>https://example.com/</code> or <code>https://example.com/project/</code>. Router history mode needs the host to serve your app entry for deep URLs. Use hash mode on a static host when you cannot configure that fallback.</p><div class="code-card"><div class="code-card-head"><span>Static-host router</span><span class="code-language">JAVASCRIPT</span></div><pre><code>defineRoute({ path: '/', component: Layout, children: routes });
+initialize('#app');
+startRouter({ mode: 'hash' });</code></pre><button class="copy-button" type="button">Copy</button></div><p>The routing playground demonstrates this arrangement. Reload the page on a nested hash route and use browser back and forward to check navigation behavior.</p></section>
+        <section id="limits"><h2>Separate static files from server behavior</h2><p>Static hosts can return fixed HTML fragments to <code>x-get</code>, but they do not run application code for POST, PUT, PATCH, or DELETE. Those requests need an API or serverless function. The resource playground uses a timer to simulate a service and makes no network request.</p><p>Also keep these browser deployment facts in mind:</p><ul><li>Cross-origin modules need CORS headers from the module host.</li><li>Every <code>&lt;script setup src&gt;</code> module must be same-origin with its SFC.</li><li>Use HTTPS for both the site and external modules to avoid mixed-content blocks.</li><li>Deploy a coherent revision of BaseDOM and its optional modules together.</li></ul><div class="guide-callout"><strong>Next:</strong> use the <a href="./troubleshooting.html">troubleshooting guide</a> to identify import-map, path, and component-loader failures.</div></section>
+        <nav class="guide-next"><a href="./troubleshooting.html">Next guide: Troubleshooting →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,20 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header">
+      <a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a>
+      <nav aria-label="Guide navigation"><a href="../index.html">Documentation home</a><a href="../examples/index.html">Playgrounds</a><a href="https://github.com/Named666/BaseDOM">GitHub</a></nav>
+    </header>
+    <main class="guide-main">
+      <a class="crumb-link" href="../index.html">← Documentation home</a>
+      <section class="guide-hero"><p class="eyebrow eyebrow-light">BASEDOM · DEVELOPER GUIDES</p><h1>Build with confidence.</h1><p>Work through setup, reactivity, templates, components, routes, and async data. Each guide includes patterns, complete snippets, and links to a live playground when there’s something to try.</p><div class="guide-hero-links"><a href="../examples/index.html">Open interactive playgrounds →</a><a href="../index.html#start">Start with the quickstart →</a></div></section>
+      <div class="guide-cards">
+        <a class="guide-card" x-for="guide in guides" x-key="guide.href" :href="guide.href">
+          <span class="guide-card-kicker">{{ guide.kicker }}</span><h2>{{ guide.title }}</h2><p>{{ guide.description }}</p><span class="guide-card-link">Read guide →</span>
+        </a>
+      </div>
+      <section class="guide-further"><p class="eyebrow">DEEPER REFERENCE</p><h2>Implementation details and limits</h2><p>The package repository includes a complete SFC reference, virtual-list guide, design notes, and a frank list of current limitations.</p><div><a href="https://github.com/Named666/BaseDOM/blob/master/docs/sfc.md">SFC reference ↗</a><a href="https://github.com/Named666/BaseDOM/blob/master/docs/virtual-lists.md">Virtual lists ↗</a><a href="https://github.com/Named666/BaseDOM/blob/master/docs/limitations.md">Limitations ↗</a></div></section>
+    </main>
+    <footer class="playground-footer"><span>BaseDOM · small pieces, direct DOM updates</span><a href="../index.html">Back to the main docs →</a></footer>
+  </div>
+</template>
+<script setup src="./guides-setup.js"></script>

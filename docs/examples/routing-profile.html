@@ -1,0 +1,10 @@
+<template>
+  <section class="route-screen">
+    <p class="eyebrow">PARAMETERIZED ROUTE</p>
+    <h2>Profile: {{ name }}</h2>
+    <p>{{ routeData.greeting }}</p>
+    <div class="route-callout">{{ routeData.detail }}</div>
+    <p class="route-mini-code">The route parameter came from <code>params.name</code>.</p>
+  </section>
+</template>
+<script setup src="./routing-profile-setup.js"></script>

@@ -11,7 +11,7 @@ export function raw(html) {
 // Helper for basic elements
 export const Element = (tag) => (optionsOrChildren, ...restChildren) => {
     // A list of common top-level options that are NOT attributes
-    const COMPONENT_OPTIONS_KEYS = ['children', 'styles', 'onMount', 'onUnmount', 'onUpdate', 'attrs'];
+    const COMPONENT_OPTIONS_KEYS = ['children', 'styles', 'onMount', 'onUnmount', 'onUpdate', 'attrs', 'namespaceURI'];
     let options = {};
     let directChildren = []; // Children passed directly as arguments after options
 
@@ -81,14 +81,14 @@ export const withLifecycleHooks = (componentFn, lifecycle = {}) => {
 
 const tags = [
     'div', 'p', 'span', 'button', 'input', 'label', 'video', 'h1', 'h2', 'h3',
-    'ul', 'li', 'nav', 'header', 'footer', 'main', 'select', 'option', 'fieldset'
+    'ul', 'li', 'nav', 'header', 'footer', 'main', 'select', 'option', 'fieldset', 'textarea'
 ];
 
 const elements = {};
 tags.forEach(tag => {
     elements[tag] = Element(tag);
 });
-export const { div, p, span, button, input, label, video, h1, h2, h3, ul, li, nav, header, footer, main, select, option, fieldset } = elements;
+export const { div, p, span, button, input, label, video, h1, h2, h3, ul, li, nav, header, footer, main, select, option, fieldset, textarea } = elements;
 
 export const Link = (optionsOrChildren, childrenIfAttrs) => {
     // If the first argument is not an object, or is an array, it must be children.

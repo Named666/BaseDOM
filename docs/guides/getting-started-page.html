@@ -1,0 +1,64 @@
+<template>
+  <div class="guide-site">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Guide navigation"><a href="./index.html">Guides</a><a href="../examples/index.html">Playgrounds</a><a href="../index.html">Docs home</a></nav></header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar"><p>LEARN BASEDOM</p><a class="is-current" href="./getting-started.html">Getting started</a><a href="./reactivity.html">Signals and effects</a><a href="./templates.html">Templates and directives</a><a href="./components.html">Components</a><a href="./routing.html">Routing</a><a href="./async.html">Async data</a><a href="./api.html">API reference</a><a href="./deployment.html">Deploying</a><a href="./troubleshooting.html">Troubleshooting</a><a class="guide-sidebar-cta" href="../examples/index.html">Try the live examples →</a></aside>
+      <main class="guide-article">
+        <a class="crumb-link" href="./index.html">← All developer guides</a><p class="eyebrow">GUIDE 01 · SETUP</p><h1>Getting started with BaseDOM</h1><p class="guide-lede">Build an app from HTML component files and browser modules. BaseDOM can load and mount those files directly, with no compiler or bundler required.</p>
+        <nav class="guide-toc"><strong>On this page</strong><a href="#quickstart">No-build quickstart</a><a href="#project">Project shape</a><a href="#importmap">Import maps</a><a href="#vite">Optional Vite workflow</a></nav>
+        <section id="quickstart"><h2>1. Build a tiny app with browser modules</h2><p>Create four small files in one folder. Serve the folder over HTTP; browsers block module loading from a local <code>file://</code> URL.</p><div class="code-card"><div class="code-card-head"><span>Start a local static server</span><span class="code-language">SHELL</span></div><pre><code># Windows
+py -m http.server 8000
+
+# macOS or Linux
+python3 -m http.server 8000</code></pre><button class="copy-button" type="button">Copy</button></div><p>Open <code>http://localhost:8000</code> in your browser.</p><div class="code-card"><div class="code-card-head"><span>index.html</span><span class="code-language">HTML</span></div><pre><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;script type="importmap"&gt;
+    { "imports": {
+      "basedom": "https://raw.githack.com/Named666/BaseDOM/master/index.js",
+      "basedom/": "https://raw.githack.com/Named666/BaseDOM/master/"
+    } }
+  &lt;/script&gt;
+  &lt;script type="module" src="./main.js"&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;&lt;main id="app"&gt;&lt;/main&gt;&lt;/body&gt;
+&lt;/html&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><div class="code-card"><div class="code-card-head"><span>main.js</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { loadComponent, mount } from 'basedom';
+
+const Counter = await loadComponent(
+  new URL('./Counter.html', import.meta.url).href
+);
+mount(Counter, '#app');</code></pre><button class="copy-button" type="button">Copy</button></div><div class="code-card"><div class="code-card-head"><span>Counter.html</span><span class="code-language">HTML</span></div><pre><code>&lt;template&gt;
+  &lt;button type="button" @click="increment"&gt;
+    Add one · <span class="literal-brace">{</span><span class="literal-brace">{</span> count <span class="literal-brace">}</span><span class="literal-brace">}</span>
+  &lt;/button&gt;
+&lt;/template&gt;
+&lt;script setup src="./counter-setup.js"&gt;&lt;/script&gt;</code></pre><button class="copy-button" type="button">Copy</button></div><div class="code-card"><div class="code-card-head"><span>counter-setup.js</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { signal } from 'basedom';
+
+export default function setup() {
+  const [count, setCount] = signal(0);
+  function increment() { setCount(value =&gt; value + 1); }
+  return { count, increment };
+}</code></pre><button class="copy-button" type="button">Copy</button></div><p>Use the browser’s Network panel to confirm the component and setup file load successfully. The <a href="../examples/counter.html">counter playground</a> uses the same runtime path with more controls.</p></section>
+        <section id="project"><h2>2. Keep component files together</h2><p>A small app can stay flat. As the interface grows, keep each screen and its setup module together so relative component URLs remain easy to follow.</p><div class="code-card"><div class="code-card-head"><span>Example structure</span><span class="code-language">FILES</span></div><pre><code>my-app/
+├── index.html
+├── main.js
+├── components/
+│   ├── Counter.html
+│   └── counter-setup.js
+└── screens/
+    ├── layout.html
+    └── home.html</code></pre><button class="copy-button" type="button">Copy</button></div><p>The SFC loader fetches the HTML component and parses its template. A separate setup module must be same-origin and inside that component’s directory. Inline setup is also supported for trusted component source.</p></section>
+        <section id="importmap"><h2>3. Understand the import map</h2><p>The import map tells the browser where a bare name such as <code>basedom</code> points. The root entry resolves package imports; the trailing-slash entry resolves internal paths such as <code>basedom/state.js</code>.</p><p>The docs use raw.githack URLs for runnable browser imports and direct GitHub raw URLs for source links. The raw.githack URLs return JavaScript module responses with the headers the browser expects. For a production app, pin the URL to a specific BaseDOM release tag or commit so deploys use a known revision.</p><p>When you enable an optional package module, map it and any dependency it imports. The <a href="../examples/fetch.html">fetch playground</a> loads <code>basedom/fetch</code>; the <a href="../examples/virtual.html">virtual list</a> also maps TanStack Virtual.</p></section>
+        <section id="vite"><h2>4. Use the Vite workflow when it helps</h2><p>BaseDOM also includes a generator and Vite plugin. They provide a ready-made project, compile HTML imports, and add fast updates while you work. This is optional; the browser-module quickstart above runs without Vite.</p><div class="code-card"><div class="code-card-head"><span>Terminal</span><span class="code-language">SHELL</span></div><pre><code>npm create basedom my-app
+cd my-app
+npm install
+npm run dev</code></pre><button class="copy-button" type="button">Copy</button></div><p>The generator creates a small Vite app with a counter component. The Vite plugin can also be added to an existing app:</p><div class="code-card"><div class="code-card-head"><span>vite.config.js</span><span class="code-language">JAVASCRIPT</span></div><pre><code>import { defineConfig } from 'vite';
+import { basedom } from 'basedom/vite';
+
+export default defineConfig({ plugins: [basedom()] });</code></pre><button class="copy-button" type="button">Copy</button></div></section>
+        <nav class="guide-next"><a href="./reactivity.html">Next guide: Signals and effects →</a></nav>
+      </main>
+    </div>
+  </div>
+</template>

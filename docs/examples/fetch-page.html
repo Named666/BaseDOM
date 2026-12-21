@@ -1,0 +1,30 @@
+<template>
+  <div class="demo-page">
+    <header class="playground-header"><a class="playground-brand" href="../index.html"><img src="../assets/basedom-logo.svg" alt="BaseDOM"></a><nav aria-label="Example navigation"><a href="./index.html">All examples</a><a href="../index.html">Documentation</a></nav></header>
+    <main class="demo-main">
+      <a class="crumb-link" href="./index.html">← All playgrounds</a>
+      <section class="demo-intro"><p class="eyebrow">PLAYGROUND 06 · SERVER HTML</p><h1>Fetch a fragment. Swap the target.</h1><p>These requests load static HTML files from the same site, so they work on GitHub Pages. The fetched fragment is rendered with this component’s context.</p></section>
+      <div class="demo-columns">
+        <section class="demo-panel fetch-panel" aria-label="Interactive fetch and swap demo">
+          <div class="fetch-actions">
+            <button type="button" class="demo-button" x-get="./fragments/note.html" x-target="#fragment-panel" x-indicator="#fetch-indicator">Load note</button>
+            <button type="button" class="demo-button demo-button-quiet" x-get="./fragments/tip.html" x-target="#fragment-panel" x-swap="beforeend" x-indicator="#fetch-indicator">Append tip</button>
+          </div>
+          <p id="fetch-indicator" class="fetch-indicator" role="status">Ready to fetch · fragment interactions: {{ fragmentCount }}</p>
+          <div id="fragment-panel" class="fragment-panel"><p class="fragment-empty">Choose an action to update this region.</p></div>
+          <p class="fetch-state-note">Request state is reflected on the target as <code>data-fetch-state</code>.</p>
+        </section>
+        <aside class="demo-explain">
+          <p class="eyebrow">WHAT TO NOTICE</p><h2>Server HTML can carry behavior.</h2>
+          <p>The fetch directives request HTML, choose a target, then render the response through BaseDOM. The returned button can still call a function from the parent component’s setup.</p>
+          <div class="demo-code"><span>x-get="./fragments/note.html"</span><span>x-target="#fragment-panel"</span><span>x-swap="beforeend"</span></div>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/fetch-setup.js" target="_blank" rel="noreferrer">View fetch setup ↗</a>
+          <a class="source-link" href="https://raw.githubusercontent.com/Named666/BaseDOM/master/docs/examples/fragments/note.html" target="_blank" rel="noreferrer">View response fragment ↗</a>
+        </aside>
+      </div>
+      <nav class="demo-next" aria-label="Next example"><a href="./virtual.html">Next playground: Virtual list <span aria-hidden="true">→</span></a></nav>
+    </main>
+    <footer class="playground-footer"><span>Requests are GETs to static HTML files hosted beside this page.</span><a href="../index.html#server-html">Read the fetch guide →</a></footer>
+  </div>
+</template>
+<script setup src="./fetch-setup.js"></script>
